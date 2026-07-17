@@ -28,6 +28,13 @@ DEBUG = True
 ALLOWED_HOSTS = [
     "127.0.0.1",
     "localhost",
+    "pollosvilladoris-rho.vercel.app",
+    ".vercel.app",
+]
+
+CSRF_TRUSTED_ORIGINS = [
+    "https://pollosvilladoris-rho.vercel.app",
+    "https://*.vercel.app",
 ]
 
 
