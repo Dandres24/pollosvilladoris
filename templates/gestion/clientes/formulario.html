@@ -1,0 +1,226 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">Clientes</p>
+
+        <h2>
+            {% if es_edicion %}
+                Editar cliente
+            {% else %}
+                Nuevo cliente
+            {% endif %}
+        </h2>
+
+        <p class="subtitle">
+            Registra la información comercial,
+            ubicación y vendedor responsable.
+        </p>
+    </div>
+
+    <div class="module-actions">
+        <a
+            href="{% url 'gestion:clientes_lista' %}"
+            class="btn-secondary-app"
+        >
+            Volver al listado
+        </a>
+    </div>
+</header>
+
+<section class="form-card">
+
+    <form method="post">
+        {% csrf_token %}
+
+        {% if formulario.non_field_errors %}
+            <div class="alert alert-danger">
+                {% for error in formulario.non_field_errors %}
+                    <div>{{ error }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="form-section-heading">
+            <h3>Información principal</h3>
+
+            <p>
+                Registra el nombre y los datos de contacto.
+            </p>
+        </div>
+
+        <div class="form-grid">
+
+            <div class="form-field">
+                <label for="{{ formulario.nombre.id_for_label }}">
+                    Nombre
+                </label>
+
+                {{ formulario.nombre }}
+
+                {% for error in formulario.nombre.errors %}
+                    <div class="field-error">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="form-field">
+                <label for="{{ formulario.telefono.id_for_label }}">
+                    Teléfono
+                </label>
+
+                {{ formulario.telefono }}
+
+                {% for error in formulario.telefono.errors %}
+                    <div class="field-error">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="form-field form-field-full">
+                <label for="{{ formulario.direccion.id_for_label }}">
+                    Dirección
+                </label>
+
+                {{ formulario.direccion }}
+
+                {% for error in formulario.direccion.errors %}
+                    <div class="field-error">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+        </div>
+
+        <div class="form-section-heading form-section-divider">
+            <h3>Asignación comercial</h3>
+
+            <p>
+                Relaciona el cliente con su zona y vendedor.
+            </p>
+        </div>
+
+        <div class="form-grid">
+
+            <div class="form-field">
+                <label for="{{ formulario.zona.id_for_label }}">
+                    Zona
+                </label>
+
+                {{ formulario.zona }}
+
+                {% for error in formulario.zona.errors %}
+                    <div class="field-error">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="form-field">
+                <label for="{{ formulario.vendedor.id_for_label }}">
+                    Vendedor
+                </label>
+
+                {{ formulario.vendedor }}
+
+                {% for error in formulario.vendedor.errors %}
+                    <div class="field-error">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="form-field form-field-full">
+                <label for="{{ formulario.cuenta_pago.id_for_label }}">
+                    Cuenta de pago
+                </label>
+
+                {{ formulario.cuenta_pago }}
+
+                <div class="field-help">
+                    Este campo es opcional. Podrás asignarlo
+                    después de crear las cuentas de pago.
+                </div>
+
+                {% for error in formulario.cuenta_pago.errors %}
+                    <div class="field-error">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+        </div>
+
+        <div class="form-section-heading form-section-divider">
+            <h3>Información adicional</h3>
+        </div>
+
+        <div class="form-grid">
+
+            <div class="form-field form-field-full">
+                <label for="{{ formulario.observacion.id_for_label }}">
+                    Observación
+                </label>
+
+                {{ formulario.observacion }}
+
+                {% for error in formulario.observacion.errors %}
+                    <div class="field-error">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+        </div>
+
+        <div class="form-section-heading form-section-divider">
+            <h3>Estado</h3>
+        </div>
+
+        <div class="settings-grid settings-grid-single">
+
+            <label class="setting-card">
+                <div>
+                    <strong>Cliente activo</strong>
+
+                    <p>
+                        Permite utilizar este cliente
+                        en nuevas ventas y abonos.
+                    </p>
+                </div>
+
+                {{ formulario.activo }}
+            </label>
+
+        </div>
+
+        <div class="form-footer">
+            <a
+                href="{% url 'gestion:clientes_lista' %}"
+                class="btn-link-app"
+            >
+                Cancelar
+            </a>
+
+            <button
+                type="submit"
+                class="btn-primary-app"
+            >
+                {% if es_edicion %}
+                    Guardar cambios
+                {% else %}
+                    Crear cliente
+                {% endif %}
+            </button>
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}

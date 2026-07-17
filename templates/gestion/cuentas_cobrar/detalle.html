@@ -1,0 +1,229 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">Cuenta por cobrar</p>
+
+        <h2>{{ venta.numero_venta }}</h2>
+
+        <p class="subtitle">
+            {{ venta.cliente.nombre }} ·
+            {{ venta.fecha|date:"d/m/Y" }}
+        </p>
+    </div>
+
+    <div class="module-actions">
+
+        {% if venta.saldo_pendiente > 0 and perms.gestion.add_abono %}
+            <a
+                href="{% url 'gestion:abono_crear' venta.id %}"
+                class="btn-primary-app"
+            >
+                ＋ Registrar abono
+            </a>
+        {% endif %}
+
+        <a
+            href="{% url 'gestion:cuentas_cobrar_lista' %}"
+            class="btn-secondary-app"
+        >
+            Volver
+        </a>
+
+    </div>
+</header>
+
+<section class="portfolio-summary">
+
+    <article class="portfolio-summary-card">
+        <span>Total de la venta</span>
+
+        <strong>
+            $ {{ venta.valor_total|floatformat:0 }}
+        </strong>
+    </article>
+
+    <article class="portfolio-summary-card">
+        <span>Total abonado</span>
+
+        <strong class="summary-paid">
+            $ {{ venta.total_abonado|floatformat:0 }}
+        </strong>
+    </article>
+
+    <article class="portfolio-summary-card">
+        <span>Saldo pendiente</span>
+
+        <strong class="summary-pending">
+            $ {{ venta.saldo_pendiente|floatformat:0 }}
+        </strong>
+    </article>
+
+</section>
+
+<section class="detail-grid receivable-detail-grid">
+
+    <article class="detail-card">
+        <span>Cliente</span>
+        <strong>{{ venta.cliente.nombre }}</strong>
+    </article>
+
+    <article class="detail-card">
+        <span>Teléfono</span>
+        <strong>
+            {{ venta.cliente.telefono|default:"Sin teléfono" }}
+        </strong>
+    </article>
+
+    <article class="detail-card">
+        <span>Vendedor</span>
+        <strong>{{ venta.vendedor.nombre }}</strong>
+    </article>
+
+    <article class="detail-card">
+        <span>Zona</span>
+        <strong>{{ venta.zona.nombre }}</strong>
+    </article>
+
+</section>
+
+<section class="table-card">
+
+    <div class="table-card-header">
+        <div>
+            <h3>Historial de abonos</h3>
+
+            <p>
+                {{ venta.abonos.count }}
+                registro{{ venta.abonos.count|pluralize }}
+            </p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="app-table payments-table">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Valor</th>
+                    <th>Flujo</th>
+                    <th>Cuenta</th>
+                    <th>Referencia</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for abono in venta.abonos.all %}
+                    <tr>
+                        <td>
+                            {{ abono.fecha|date:"d/m/Y" }}
+                        </td>
+
+                        <td>
+                            <strong class="paid-value">
+                                $ {{ abono.valor|floatformat:0 }}
+                            </strong>
+                        </td>
+
+                        <td>
+                            {{ abono.flujo_pago.nombre }}
+                        </td>
+
+                        <td>
+                            {% if abono.cuenta_pago %}
+                                {{ abono.cuenta_pago }}
+                            {% else %}
+                                <span class="empty-value">
+                                    Sin cuenta
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {{ abono.referencia|default:"—" }}
+                        </td>
+
+                        <td>
+                            {% if abono.activo %}
+                                <span class="status-badge status-active">
+                                    Activo
+                                </span>
+                            {% else %}
+                                <span class="status-badge status-inactive">
+                                    Inactivo
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <div class="table-actions">
+
+                                <a
+                                    href="{% url 'gestion:abono_editar' abono.id %}"
+                                    class="btn-table"
+                                >
+                                    Editar
+                                </a>
+
+                                <form
+                                    method="post"
+                                    action="{% url 'gestion:abono_cambiar_estado' abono.id %}"
+                                    class="d-inline"
+                                    onsubmit="return confirm(
+                                        '¿Deseas cambiar el estado de este abono?'
+                                    );"
+                                >
+                                    {% csrf_token %}
+
+                                    <button
+                                        type="submit"
+                                        class="btn-table-link {% if abono.activo %}danger{% else %}success{% endif %}"
+                                    >
+                                        {% if abono.activo %}
+                                            Inactivar
+                                        {% else %}
+                                            Reactivar
+                                        {% endif %}
+                                    </button>
+                                </form>
+
+                            </div>
+                        </td>
+                    </tr>
+
+                {% empty %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="table-empty-state">
+                                <div class="empty-icon">💰</div>
+
+                                <h4>No hay abonos registrados</h4>
+
+                                <p>
+                                    Registra el primer pago recibido
+                                    para esta venta.
+                                </p>
+
+                                <a
+                                    href="{% url 'gestion:abono_crear' venta.id %}"
+                                    class="btn-primary-app"
+                                >
+                                    Registrar abono
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+
+</section>
+
+{% endblock %}

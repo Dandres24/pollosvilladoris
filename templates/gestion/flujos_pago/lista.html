@@ -1,0 +1,303 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">
+            Catálogos
+        </p>
+
+        <h2>
+            Flujos de pago
+        </h2>
+
+        <p class="subtitle">
+            Administra las modalidades utilizadas
+            para registrar pagos, ventas y abonos.
+        </p>
+    </div>
+
+    <div class="module-actions">
+        <a
+            href="{% url 'gestion:flujo_pago_crear' %}"
+            class="btn-primary-app"
+        >
+            <span>＋</span>
+            Nuevo flujo
+        </a>
+    </div>
+</header>
+
+<section class="filter-card">
+
+    <form method="get" class="filter-grid">
+
+        <div class="filter-field filter-field-large">
+            <label for="q">
+                Buscar
+            </label>
+
+            <input
+                type="search"
+                id="q"
+                name="q"
+                class="form-control"
+                value="{{ consulta }}"
+                placeholder="Buscar por nombre o descripción"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="estado">
+                Estado
+            </label>
+
+            <select
+                id="estado"
+                name="estado"
+                class="form-select"
+            >
+                <option
+                    value="todos"
+                    {% if estado == "todos" %}selected{% endif %}
+                >
+                    Todos
+                </option>
+
+                <option
+                    value="activos"
+                    {% if estado == "activos" %}selected{% endif %}
+                >
+                    Activos
+                </option>
+
+                <option
+                    value="inactivos"
+                    {% if estado == "inactivos" %}selected{% endif %}
+                >
+                    Inactivos
+                </option>
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button
+                type="submit"
+                class="btn-secondary-app"
+            >
+                Buscar
+            </button>
+
+            <a
+                href="{% url 'gestion:flujos_pago_lista' %}"
+                class="btn-link-app"
+            >
+                Limpiar
+            </a>
+        </div>
+
+    </form>
+
+</section>
+
+<section class="table-card">
+
+    <div class="table-card-header">
+        <div>
+            <h3>
+                Flujos registrados
+            </h3>
+
+            <p>
+                {{ total_registros }}
+                registro{{ total_registros|pluralize }}
+                encontrado{{ total_registros|pluralize }}
+            </p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="app-table flujos-table">
+            <thead>
+                <tr>
+                    <th>Flujo</th>
+                    <th>Descripción</th>
+                    <th>Estado</th>
+                    <th>Última actualización</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for flujo in pagina %}
+                    <tr>
+                        <td>
+                            <div class="flow-cell">
+                                <div class="flow-icon">
+                                    ↔
+                                </div>
+
+                                <div>
+                                    <div class="table-primary-text">
+                                        {{ flujo.nombre }}
+                                    </div>
+
+                                    <div class="table-secondary-text">
+                                        Modalidad de pago
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+
+                        <td>
+                            <div
+                                class="description-cell"
+                                title="{{ flujo.descripcion }}"
+                            >
+                                {% if flujo.descripcion %}
+                                    {{ flujo.descripcion|truncatechars:90 }}
+                                {% else %}
+                                    Sin descripción
+                                {% endif %}
+                            </div>
+                        </td>
+
+                        <td>
+                            {% if flujo.activo %}
+                                <span class="status-badge status-active">
+                                    Activo
+                                </span>
+                            {% else %}
+                                <span class="status-badge status-inactive">
+                                    Inactivo
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <span class="table-date">
+                                {{ flujo.actualizado_en|date:"d/m/Y H:i" }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <div class="table-actions">
+
+                                <a
+                                    href="{% url 'gestion:flujo_pago_editar' flujo.id %}"
+                                    class="btn-table"
+                                >
+                                    Editar
+                                </a>
+
+                                <form
+                                    method="post"
+                                    action="{% url 'gestion:flujo_pago_cambiar_estado' flujo.id %}"
+                                    class="d-inline"
+                                    onsubmit="return confirm(
+                                        '¿Deseas {% if flujo.activo %}inactivar{% else %}activar{% endif %} el flujo {{ flujo.nombre|escapejs }}?'
+                                    );"
+                                >
+                                    {% csrf_token %}
+
+                                    <input
+                                        type="hidden"
+                                        name="next"
+                                        value="{{ request.get_full_path }}"
+                                    >
+
+                                    <button
+                                        type="submit"
+                                        class="btn-table-link {% if flujo.activo %}danger{% else %}success{% endif %}"
+                                    >
+                                        {% if flujo.activo %}
+                                            Inactivar
+                                        {% else %}
+                                            Activar
+                                        {% endif %}
+                                    </button>
+                                </form>
+
+                            </div>
+                        </td>
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+                        <td colspan="5">
+                            <div class="table-empty-state">
+                                <div class="empty-icon">
+                                    ↔
+                                </div>
+
+                                <h4>
+                                    No hay flujos de pago
+                                </h4>
+
+                                <p>
+                                    Registra las modalidades utilizadas
+                                    para recibir o clasificar pagos.
+                                </p>
+
+                                <a
+                                    href="{% url 'gestion:flujo_pago_crear' %}"
+                                    class="btn-primary-app"
+                                >
+                                    Crear flujo
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+
+                {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+
+    {% if pagina.paginator.num_pages > 1 %}
+        <div class="pagination-container">
+
+            <div class="pagination-summary">
+                Página {{ pagina.number }}
+                de {{ pagina.paginator.num_pages }}
+            </div>
+
+            <div class="pagination-actions">
+
+                {% if pagina.has_previous %}
+                    <a
+                        href="?q={{ consulta|urlencode }}&estado={{ estado }}&page={{ pagina.previous_page_number }}"
+                        class="pagination-button"
+                    >
+                        Anterior
+                    </a>
+                {% else %}
+                    <span class="pagination-button disabled">
+                        Anterior
+                    </span>
+                {% endif %}
+
+                {% if pagina.has_next %}
+                    <a
+                        href="?q={{ consulta|urlencode }}&estado={{ estado }}&page={{ pagina.next_page_number }}"
+                        class="pagination-button"
+                    >
+                        Siguiente
+                    </a>
+                {% else %}
+                    <span class="pagination-button disabled">
+                        Siguiente
+                    </span>
+                {% endif %}
+
+            </div>
+        </div>
+    {% endif %}
+
+</section>
+
+{% endblock %}

@@ -1,0 +1,236 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">
+            Corrección de información
+        </p>
+
+        <h2>Importar correcciones de abonos</h2>
+
+        <p class="subtitle">
+            Corrige fechas, valores, referencias
+            u observaciones desde el Excel de cartera.
+        </p>
+    </div>
+
+    <div class="module-actions">
+        <a
+            href="{% url 'gestion:reporte_cartera' %}"
+            class="btn-secondary-app"
+        >
+            Volver al reporte
+        </a>
+    </div>
+</header>
+
+<section class="form-card import-instructions-card">
+
+    <h3>Instrucciones</h3>
+
+    <ol>
+        <li>
+            Descarga nuevamente el reporte de cartera.
+        </li>
+
+        <li>
+            Abre la hoja Abonos.
+        </li>
+
+        <li>
+            Corrige únicamente Fecha del abono,
+            Valor del abono, Referencia u Observación.
+        </li>
+
+        <li>
+            No elimines ni modifiques las columnas
+            ID_VENTA e ID_ABONO.
+        </li>
+
+        <li>
+            Guarda el archivo en formato XLSX.
+        </li>
+    </ol>
+
+    <form
+        method="post"
+        enctype="multipart/form-data"
+        class="import-upload-form"
+    >
+        {% csrf_token %}
+
+        <div class="form-field">
+            <label for="archivo">
+                Archivo Excel
+            </label>
+
+            <input
+                type="file"
+                id="archivo"
+                name="archivo"
+                class="form-control"
+                accept=".xlsx"
+                required
+            >
+
+            <div class="field-help">
+                Tamaño máximo permitido: 5 MB.
+            </div>
+        </div>
+
+        <button
+            type="submit"
+            class="btn-primary-app"
+        >
+            Validar y mostrar cambios
+        </button>
+    </form>
+
+</section>
+
+{% if errores %}
+    <section class="table-card import-errors-card">
+
+        <div class="table-card-header">
+            <div>
+                <h3>Errores encontrados</h3>
+
+                <p>
+                    {{ cantidad_errores }}
+                    error{{ cantidad_errores|pluralize:"es" }}
+                </p>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="app-table">
+                <thead>
+                    <tr>
+                        <th>Fila</th>
+                        <th>Descripción</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for error in errores %}
+                        <tr>
+                            <td>
+                                {{ error.fila }}
+                            </td>
+
+                            <td>
+                                {{ error.mensaje }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    </section>
+{% endif %}
+
+{% if correcciones %}
+    <section class="table-card">
+
+        <div class="table-card-header">
+            <div>
+                <h3>Vista previa</h3>
+
+                <p>
+                    {{ cantidad_correcciones }}
+                    abono{{ cantidad_correcciones|pluralize }}
+                    será modificado
+                </p>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="app-table import-preview-table">
+                <thead>
+                    <tr>
+                        <th>Fila</th>
+                        <th>Venta</th>
+                        <th>Cliente</th>
+                        <th>Cambios encontrados</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for correccion in correcciones %}
+                        <tr>
+                            <td>
+                                {{ correccion.fila }}
+                            </td>
+
+                            <td>
+                                <strong>
+                                    {{ correccion.numero_venta }}
+                                </strong>
+                            </td>
+
+                            <td>
+                                {{ correccion.cliente }}
+                            </td>
+
+                            <td>
+                                <div class="import-change-list">
+
+                                    {% for cambio in correccion.cambios %}
+                                        <div>
+                                            <strong>
+                                                {{ cambio.campo }}
+                                            </strong>
+
+                                            <span class="old-value">
+                                                {{ cambio.anterior|default:"Vacío" }}
+                                            </span>
+
+                                            <span>→</span>
+
+                                            <span class="new-value">
+                                                {{ cambio.nuevo|default:"Vacío" }}
+                                            </span>
+                                        </div>
+                                    {% endfor %}
+
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        </div>
+
+        <div class="import-confirm-footer">
+            <p>
+                Solo se aplicarán los registros mostrados
+                en esta vista previa.
+            </p>
+
+            <form
+                method="post"
+                action="{% url 'gestion:confirmar_correcciones_abonos' %}"
+                onsubmit="return confirm(
+                    '¿Confirmas la actualización de estos abonos?'
+                );"
+            >
+                {% csrf_token %}
+
+                <button
+                    type="submit"
+                    class="btn-primary-app"
+                >
+                    Confirmar correcciones
+                </button>
+            </form>
+        </div>
+
+    </section>
+{% endif %}
+
+{% endblock %}

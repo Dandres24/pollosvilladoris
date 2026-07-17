@@ -1,0 +1,359 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">Comercial</p>
+
+        <h2>Clientes</h2>
+
+        <p class="subtitle">
+            Administra los clientes, su zona,
+            vendedor responsable y datos de contacto.
+        </p>
+    </div>
+
+    <div class="module-actions">
+        <a
+            href="{% url 'gestion:cliente_crear' %}"
+            class="btn-primary-app"
+        >
+            <span>＋</span>
+            Nuevo cliente
+        </a>
+    </div>
+</header>
+
+<section class="filter-card">
+
+    <form method="get" class="client-filter-grid">
+
+        <div class="filter-field">
+            <label for="q">Buscar</label>
+
+            <input
+                type="search"
+                id="q"
+                name="q"
+                class="form-control"
+                value="{{ consulta }}"
+                placeholder="Nombre, teléfono, dirección..."
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="zona">Zona</label>
+
+            <select
+                id="zona"
+                name="zona"
+                class="form-select"
+            >
+                <option value="">Todas</option>
+
+                {% for zona in zonas %}
+                    <option
+                        value="{{ zona.id }}"
+                        {% if zona_id == zona.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ zona.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="vendedor">Vendedor</label>
+
+            <select
+                id="vendedor"
+                name="vendedor"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for vendedor in vendedores %}
+                    <option
+                        value="{{ vendedor.id }}"
+                        {% if vendedor_id == vendedor.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ vendedor.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="estado">Estado</label>
+
+            <select
+                id="estado"
+                name="estado"
+                class="form-select"
+            >
+                <option
+                    value="todos"
+                    {% if estado == "todos" %}selected{% endif %}
+                >
+                    Todos
+                </option>
+
+                <option
+                    value="activos"
+                    {% if estado == "activos" %}selected{% endif %}
+                >
+                    Activos
+                </option>
+
+                <option
+                    value="inactivos"
+                    {% if estado == "inactivos" %}selected{% endif %}
+                >
+                    Inactivos
+                </option>
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button
+                type="submit"
+                class="btn-secondary-app"
+            >
+                Buscar
+            </button>
+
+            <a
+                href="{% url 'gestion:clientes_lista' %}"
+                class="btn-link-app"
+            >
+                Limpiar
+            </a>
+        </div>
+
+    </form>
+
+</section>
+
+<section class="table-card">
+
+    <div class="table-card-header">
+        <div>
+            <h3>Listado de clientes</h3>
+
+            <p>
+                {{ total_registros }}
+                registro{{ total_registros|pluralize }}
+                encontrado{{ total_registros|pluralize }}
+            </p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="app-table clientes-table">
+            <thead>
+                <tr>
+                    <th>Cliente</th>
+                    <th>Contacto</th>
+                    <th>Zona</th>
+                    <th>Vendedor</th>
+                    <th>Cuenta</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for cliente in pagina %}
+                    <tr>
+                        <td>
+                            <div class="person-cell">
+                                <div class="person-avatar">
+                                    {{ cliente.nombre|first|upper }}
+                                </div>
+
+                                <div>
+                                    <div class="table-primary-text">
+                                        {{ cliente.nombre }}
+                                    </div>
+
+                                    <div
+                                        class="table-secondary-text"
+                                        title="{{ cliente.direccion }}"
+                                    >
+                                        {% if cliente.direccion %}
+                                            {{ cliente.direccion|truncatechars:50 }}
+                                        {% else %}
+                                            Sin dirección
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+
+                        <td>
+                            {% if cliente.telefono %}
+                                <span class="contact-value">
+                                    {{ cliente.telefono }}
+                                </span>
+                            {% else %}
+                                <span class="empty-value">
+                                    Sin teléfono
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <span class="simple-badge">
+                                {{ cliente.zona.nombre }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {{ cliente.vendedor.nombre }}
+                        </td>
+
+                        <td>
+                            {% if cliente.cuenta_pago %}
+                                <span class="bank-account-text">
+                                    {{ cliente.cuenta_pago }}
+                                </span>
+                            {% else %}
+                                <span class="empty-value">
+                                    Sin cuenta
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if cliente.activo %}
+                                <span class="status-badge status-active">
+                                    Activo
+                                </span>
+                            {% else %}
+                                <span class="status-badge status-inactive">
+                                    Inactivo
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <div class="table-actions">
+
+                                <a
+                                    href="{% url 'gestion:cliente_editar' cliente.id %}"
+                                    class="btn-table"
+                                >
+                                    Editar
+                                </a>
+
+                                <form
+                                    method="post"
+                                    action="{% url 'gestion:cliente_cambiar_estado' cliente.id %}"
+                                    class="d-inline"
+                                    onsubmit="return confirm(
+                                        '¿Deseas {% if cliente.activo %}inactivar{% else %}activar{% endif %} al cliente {{ cliente.nombre|escapejs }}?'
+                                    );"
+                                >
+                                    {% csrf_token %}
+
+                                    <input
+                                        type="hidden"
+                                        name="next"
+                                        value="{{ request.get_full_path }}"
+                                    >
+
+                                    <button
+                                        type="submit"
+                                        class="btn-table-link {% if cliente.activo %}danger{% else %}success{% endif %}"
+                                    >
+                                        {% if cliente.activo %}
+                                            Inactivar
+                                        {% else %}
+                                            Activar
+                                        {% endif %}
+                                    </button>
+                                </form>
+
+                            </div>
+                        </td>
+                    </tr>
+
+                {% empty %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="table-empty-state">
+                                <div class="empty-icon">👥</div>
+
+                                <h4>
+                                    No se encontraron clientes
+                                </h4>
+
+                                <p>
+                                    Cambia los filtros o registra
+                                    el primer cliente.
+                                </p>
+
+                                <a
+                                    href="{% url 'gestion:cliente_crear' %}"
+                                    class="btn-primary-app"
+                                >
+                                    Crear cliente
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+
+    {% if pagina.paginator.num_pages > 1 %}
+        <div class="pagination-container">
+
+            <div class="pagination-summary">
+                Página {{ pagina.number }}
+                de {{ pagina.paginator.num_pages }}
+            </div>
+
+            <div class="pagination-actions">
+
+                {% if pagina.has_previous %}
+                    <a
+                        href="?q={{ consulta|urlencode }}&zona={{ zona_id }}&vendedor={{ vendedor_id }}&estado={{ estado }}&page={{ pagina.previous_page_number }}"
+                        class="pagination-button"
+                    >
+                        Anterior
+                    </a>
+                {% else %}
+                    <span class="pagination-button disabled">
+                        Anterior
+                    </span>
+                {% endif %}
+
+                {% if pagina.has_next %}
+                    <a
+                        href="?q={{ consulta|urlencode }}&zona={{ zona_id }}&vendedor={{ vendedor_id }}&estado={{ estado }}&page={{ pagina.next_page_number }}"
+                        class="pagination-button"
+                    >
+                        Siguiente
+                    </a>
+                {% else %}
+                    <span class="pagination-button disabled">
+                        Siguiente
+                    </span>
+                {% endif %}
+
+            </div>
+        </div>
+    {% endif %}
+
+</section>
+
+{% endblock %}

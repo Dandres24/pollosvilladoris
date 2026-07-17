@@ -1,0 +1,133 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">Cuenta personal</p>
+
+        <h2>Mi perfil</h2>
+
+        <p class="subtitle">
+            Consulta tus datos y opciones de seguridad.
+        </p>
+    </div>
+
+    <div class="module-actions">
+        <a
+            href="{% url 'gestion:mi_perfil_editar' %}"
+            class="btn-secondary-app"
+        >
+            Editar datos
+        </a>
+
+        <a
+            href="{% url 'gestion:mi_perfil_cambiar_password' %}"
+            class="btn-primary-app"
+        >
+            Cambiar contraseña
+        </a>
+    </div>
+</header>
+
+<section class="profile-layout">
+
+    <article class="profile-main-card">
+
+        <div class="profile-avatar">
+            {{ usuario_perfil.first_name|first|default:usuario_perfil.username|first|upper }}
+        </div>
+
+        <h3>
+            {{ usuario_perfil.get_full_name|default:usuario_perfil.username }}
+        </h3>
+
+        <p>@{{ usuario_perfil.username }}</p>
+
+        <span class="user-role-badge role-admin">
+            {{ rol_usuario }}
+        </span>
+
+    </article>
+
+    <article class="form-card profile-information-card">
+
+        <div class="form-section-heading">
+            <h3>Información de la cuenta</h3>
+        </div>
+
+        <div class="profile-information-list">
+
+            <div>
+                <span>Nombres</span>
+
+                <strong>
+                    {{ usuario_perfil.first_name|default:"Sin registrar" }}
+                </strong>
+            </div>
+
+            <div>
+                <span>Apellidos</span>
+
+                <strong>
+                    {{ usuario_perfil.last_name|default:"Sin registrar" }}
+                </strong>
+            </div>
+
+            <div>
+                <span>Correo electrónico</span>
+
+                <strong>
+                    {{ usuario_perfil.email|default:"Sin registrar" }}
+                </strong>
+            </div>
+
+            <div>
+                <span>Rol</span>
+
+                <strong>{{ rol_usuario }}</strong>
+            </div>
+
+            <div>
+                <span>Último acceso</span>
+
+                <strong>
+                    {% if usuario_perfil.last_login %}
+                        {{ usuario_perfil.last_login|date:"d/m/Y H:i" }}
+                    {% else %}
+                        Sin información
+                    {% endif %}
+                </strong>
+            </div>
+
+            <div>
+                <span>Fecha de creación</span>
+
+                <strong>
+                    {{ usuario_perfil.date_joined|date:"d/m/Y H:i" }}
+                </strong>
+            </div>
+
+            <div>
+                <span>Estado</span>
+
+                <strong>
+                    {% if usuario_perfil.is_active %}
+                        <span class="status-badge status-active">
+                            Activo
+                        </span>
+                    {% else %}
+                        <span class="status-badge status-inactive">
+                            Inactivo
+                        </span>
+                    {% endif %}
+                </strong>
+            </div>
+
+        </div>
+
+    </article>
+
+</section>
+
+{% endblock %}

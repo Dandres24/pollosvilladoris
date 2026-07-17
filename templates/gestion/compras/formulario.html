@@ -1,0 +1,419 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">Compras</p>
+
+        <h2>
+            {% if es_edicion %}
+                Editar compra
+            {% else %}
+                Nueva compra
+            {% endif %}
+        </h2>
+
+        <p class="subtitle">
+            Número: <strong>{{ numero_compra }}</strong>
+        </p>
+    </div>
+
+    <div class="module-actions">
+        <a
+            href="{% url 'gestion:compras_lista' %}"
+            class="btn-secondary-app"
+        >
+            Volver al listado
+        </a>
+    </div>
+</header>
+
+<form method="post" id="compra-form">
+    {% csrf_token %}
+
+    <section class="form-card">
+
+        <div class="form-section-heading">
+            <h3>Información de la compra</h3>
+        </div>
+
+        <div class="form-grid">
+
+            <div class="form-field">
+                <label>Fecha</label>
+                {{ formulario.fecha }}
+                {{ formulario.fecha.errors }}
+            </div>
+
+            <div class="form-field">
+                <label>Proveedor</label>
+                {{ formulario.proveedor }}
+                {{ formulario.proveedor.errors }}
+            </div>
+
+            <div class="form-field">
+                <label>
+                    Número de factura
+                    <span class="optional-label">Opcional</span>
+                </label>
+
+                {{ formulario.numero_factura }}
+                {{ formulario.numero_factura.errors }}
+            </div>
+
+            <div class="form-field">
+                <label>Flujo de pago</label>
+                {{ formulario.flujo_pago }}
+                {{ formulario.flujo_pago.errors }}
+            </div>
+
+            <div class="form-field form-field-full">
+                <label>
+                    Cuenta de pago
+                    <span class="optional-label">Opcional</span>
+                </label>
+
+                {{ formulario.cuenta_pago }}
+                {{ formulario.cuenta_pago.errors }}
+            </div>
+
+            <div class="form-field form-field-full">
+                <label>
+                    Observación
+                    <span class="optional-label">Opcional</span>
+                </label>
+
+                {{ formulario.observacion }}
+                {{ formulario.observacion.errors }}
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="form-card purchase-items-card">
+
+        <div class="purchase-items-header">
+            <div>
+                <h3>Conceptos de la compra</h3>
+
+                <p>
+                    Agrega uno o varios productos,
+                    servicios o gastos.
+                </p>
+            </div>
+
+            <button
+                type="button"
+                class="btn-secondary-app"
+                id="agregar-item"
+            >
+                ＋ Agregar concepto
+            </button>
+        </div>
+
+        {{ formset.management_form }}
+
+        {% if formset.non_form_errors %}
+            <div class="alert alert-danger">
+                {{ formset.non_form_errors }}
+            </div>
+        {% endif %}
+
+        <div id="items-container">
+
+            {% for item_form in formset %}
+                <div class="purchase-item-row">
+
+                    {% for hidden in item_form.hidden_fields %}
+                        {{ hidden }}
+                    {% endfor %}
+
+                    <div class="purchase-item-grid">
+
+                        <div class="form-field item-concept-field">
+                            <label>Concepto</label>
+                            {{ item_form.descripcion_compra }}
+                            {{ item_form.descripcion_compra.errors }}
+                        </div>
+
+                        <div class="form-field">
+                            <label>Centro de costo</label>
+                            {{ item_form.centro_costo }}
+                            {{ item_form.centro_costo.errors }}
+                        </div>
+
+                        <div class="form-field">
+                            <label>Unidad</label>
+                            {{ item_form.unidad }}
+                        </div>
+
+                        <div class="form-field">
+                            <label>Cantidad</label>
+                            {{ item_form.cantidad }}
+                            {{ item_form.cantidad.errors }}
+                        </div>
+
+                        <div class="form-field">
+                            <label>Precio unitario</label>
+                            {{ item_form.precio_unitario }}
+                            {{ item_form.precio_unitario.errors }}
+                        </div>
+
+                        <div class="form-field">
+                            <label>Subtotal</label>
+
+                            <div class="item-subtotal">
+                                $ 0
+                            </div>
+                        </div>
+
+                        <div class="form-field item-observation-field">
+                            <label>Observación</label>
+                            {{ item_form.observacion }}
+                        </div>
+
+                        <div class="item-delete-field">
+                            {% if item_form.DELETE %}
+                                <label class="delete-item-label">
+                                    {{ item_form.DELETE }}
+                                    Eliminar
+                                </label>
+                            {% endif %}
+                        </div>
+
+                    </div>
+                </div>
+            {% endfor %}
+
+        </div>
+
+        <template id="empty-form-template">
+            <div class="purchase-item-row">
+
+                {% with item_form=formset.empty_form %}
+                    {% for hidden in item_form.hidden_fields %}
+                        {{ hidden }}
+                    {% endfor %}
+
+                    <div class="purchase-item-grid">
+
+                        <div class="form-field item-concept-field">
+                            <label>Concepto</label>
+                            {{ item_form.descripcion_compra }}
+                        </div>
+
+                        <div class="form-field">
+                            <label>Centro de costo</label>
+                            {{ item_form.centro_costo }}
+                        </div>
+
+                        <div class="form-field">
+                            <label>Unidad</label>
+                            {{ item_form.unidad }}
+                        </div>
+
+                        <div class="form-field">
+                            <label>Cantidad</label>
+                            {{ item_form.cantidad }}
+                        </div>
+
+                        <div class="form-field">
+                            <label>Precio unitario</label>
+                            {{ item_form.precio_unitario }}
+                        </div>
+
+                        <div class="form-field">
+                            <label>Subtotal</label>
+
+                            <div class="item-subtotal">
+                                $ 0
+                            </div>
+                        </div>
+
+                        <div class="form-field item-observation-field">
+                            <label>Observación</label>
+                            {{ item_form.observacion }}
+                        </div>
+
+                        <div class="item-delete-field">
+                            {% if item_form.DELETE %}
+                                <label class="delete-item-label">
+                                    {{ item_form.DELETE }}
+                                    Eliminar
+                                </label>
+                            {% endif %}
+                        </div>
+
+                    </div>
+                {% endwith %}
+
+            </div>
+        </template>
+
+        <div class="purchase-total-box">
+            <span>Total de la compra</span>
+
+            <strong id="total-compra">
+                $ 0
+            </strong>
+        </div>
+
+    </section>
+
+    <section class="form-card purchase-status-card">
+
+        <label class="setting-card">
+            <div>
+                <strong>Compra activa</strong>
+
+                <p>
+                    Las compras inactivas conservan
+                    su información histórica.
+                </p>
+            </div>
+
+            {{ formulario.activo }}
+        </label>
+
+        <div class="form-footer">
+            <a
+                href="{% url 'gestion:compras_lista' %}"
+                class="btn-link-app"
+            >
+                Cancelar
+            </a>
+
+            <button
+                type="submit"
+                class="btn-primary-app"
+            >
+                {% if es_edicion %}
+                    Guardar cambios
+                {% else %}
+                    Registrar compra
+                {% endif %}
+            </button>
+        </div>
+
+    </section>
+
+</form>
+
+{% endblock %}
+
+{% block extra_js %}
+
+<script>
+    const container = document.getElementById("items-container");
+    const addButton = document.getElementById("agregar-item");
+    const totalForms = document.getElementById("id_items-TOTAL_FORMS");
+    const template = document.getElementById("empty-form-template");
+
+    function parseNumber(value) {
+        const number = Number.parseFloat(value);
+        return Number.isFinite(number) ? number : 0;
+    }
+
+    function formatMoney(value) {
+        return new Intl.NumberFormat("es-CO", {
+            style: "currency",
+            currency: "COP",
+            maximumFractionDigits: 0,
+        }).format(value);
+    }
+
+    function calculateTotals() {
+        let generalTotal = 0;
+
+        document
+            .querySelectorAll(".purchase-item-row")
+            .forEach((row) => {
+                const quantity = row.querySelector(".item-cantidad");
+                const price = row.querySelector(".item-precio");
+                const subtotal = row.querySelector(".item-subtotal");
+                const deleteInput = row.querySelector(
+                    'input[name$="-DELETE"]'
+                );
+
+                if (!quantity || !price || !subtotal) {
+                    return;
+                }
+
+                const isDeleted =
+                    deleteInput && deleteInput.checked;
+
+                const rowTotal = isDeleted
+                    ? 0
+                    : parseNumber(quantity.value) *
+                      parseNumber(price.value);
+
+                subtotal.textContent = formatMoney(rowTotal);
+                generalTotal += rowTotal;
+
+                row.classList.toggle(
+                    "purchase-item-deleted",
+                    Boolean(isDeleted)
+                );
+            });
+
+        document.getElementById(
+            "total-compra"
+        ).textContent = formatMoney(generalTotal);
+    }
+
+    function bindRow(row) {
+        row.querySelectorAll(
+            ".item-cantidad, .item-precio"
+        ).forEach((input) => {
+            input.addEventListener(
+                "input",
+                calculateTotals
+            );
+        });
+
+        const deleteInput = row.querySelector(
+            'input[name$="-DELETE"]'
+        );
+
+        if (deleteInput) {
+            deleteInput.addEventListener(
+                "change",
+                calculateTotals
+            );
+        }
+    }
+
+    document
+        .querySelectorAll(".purchase-item-row")
+        .forEach(bindRow);
+
+    addButton.addEventListener("click", () => {
+        const index = Number.parseInt(
+            totalForms.value,
+            10
+        );
+
+        const html = template.innerHTML.replaceAll(
+            "__prefix__",
+            index
+        );
+
+        container.insertAdjacentHTML(
+            "beforeend",
+            html
+        );
+
+        totalForms.value = index + 1;
+
+        const newRow = container.lastElementChild;
+
+        bindRow(newRow);
+        calculateTotals();
+    });
+
+    calculateTotals();
+</script>
+
+{% endblock %}

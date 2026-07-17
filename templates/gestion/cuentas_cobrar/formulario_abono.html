@@ -1,0 +1,232 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">Cuentas por cobrar</p>
+
+        <h2>
+            {% if es_edicion %}
+                Editar abono
+            {% else %}
+                Registrar abono
+            {% endif %}
+        </h2>
+
+        <p class="subtitle">
+            Venta {{ venta.numero_venta }} ·
+            {{ venta.cliente.nombre }}
+        </p>
+    </div>
+
+    <div class="module-actions">
+        <a
+            href="{% url 'gestion:cuenta_cobrar_detalle' venta.id %}"
+            class="btn-secondary-app"
+        >
+            Volver
+        </a>
+    </div>
+</header>
+
+<section class="portfolio-summary payment-form-summary">
+
+    <article class="portfolio-summary-card">
+        <span>Total de la venta</span>
+
+        <strong>
+            $ {{ venta.valor_total|floatformat:0 }}
+        </strong>
+    </article>
+
+    <article class="portfolio-summary-card">
+        <span>Total abonado</span>
+
+        <strong class="summary-paid">
+            $ {{ venta.total_abonado|floatformat:0 }}
+        </strong>
+    </article>
+
+    <article class="portfolio-summary-card">
+        <span>Saldo actual</span>
+
+        <strong class="summary-pending">
+            $ {{ venta.saldo_pendiente|floatformat:0 }}
+        </strong>
+    </article>
+
+</section>
+
+<section class="form-card">
+
+    <form method="post">
+        {% csrf_token %}
+
+        {% if formulario.non_field_errors %}
+            <div class="alert alert-danger">
+                {{ formulario.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="form-section-heading">
+            <h3>Información del pago</h3>
+
+            <p>
+                Registra el valor y el medio
+                por el que se recibió el abono.
+            </p>
+        </div>
+
+        <div class="form-grid">
+
+            <div class="form-field">
+                <label for="{{ formulario.fecha.id_for_label }}">
+                    Fecha
+                </label>
+
+                {{ formulario.fecha }}
+
+                {% for error in formulario.fecha.errors %}
+                    <div class="field-error">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="form-field">
+                <label for="{{ formulario.valor.id_for_label }}">
+                    Valor del abono
+                </label>
+
+                {{ formulario.valor }}
+
+                <div class="field-help">
+                    No puede superar el saldo disponible.
+                </div>
+
+                {% for error in formulario.valor.errors %}
+                    <div class="field-error">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="form-field">
+                <label for="{{ formulario.flujo_pago.id_for_label }}">
+                    Flujo de pago
+                </label>
+
+                {{ formulario.flujo_pago }}
+
+                {% for error in formulario.flujo_pago.errors %}
+                    <div class="field-error">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="form-field">
+                <label for="{{ formulario.cuenta_pago.id_for_label }}">
+                    Cuenta de pago
+                    <span class="optional-label">
+                        Opcional
+                    </span>
+                </label>
+
+                {{ formulario.cuenta_pago }}
+
+                {% for error in formulario.cuenta_pago.errors %}
+                    <div class="field-error">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="form-field form-field-full">
+                <label for="{{ formulario.referencia.id_for_label }}">
+                    Referencia
+                    <span class="optional-label">
+                        Opcional
+                    </span>
+                </label>
+
+                {{ formulario.referencia }}
+
+                <div class="field-help">
+                    Número de comprobante, transferencia
+                    o referencia del pago.
+                </div>
+
+                {% for error in formulario.referencia.errors %}
+                    <div class="field-error">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="form-field form-field-full">
+                <label for="{{ formulario.observacion.id_for_label }}">
+                    Observación
+                    <span class="optional-label">
+                        Opcional
+                    </span>
+                </label>
+
+                {{ formulario.observacion }}
+
+                {% for error in formulario.observacion.errors %}
+                    <div class="field-error">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+        </div>
+
+        <div class="form-section-heading form-section-divider">
+            <h3>Estado</h3>
+        </div>
+
+        <div class="settings-grid settings-grid-single">
+
+            <label class="setting-card">
+                <div>
+                    <strong>Abono activo</strong>
+
+                    <p>
+                        Solo los abonos activos se descuentan
+                        del saldo pendiente.
+                    </p>
+                </div>
+
+                {{ formulario.activo }}
+            </label>
+
+        </div>
+
+        <div class="form-footer">
+            <a
+                href="{% url 'gestion:cuenta_cobrar_detalle' venta.id %}"
+                class="btn-link-app"
+            >
+                Cancelar
+            </a>
+
+            <button
+                type="submit"
+                class="btn-primary-app"
+            >
+                {% if es_edicion %}
+                    Guardar cambios
+                {% else %}
+                    Registrar abono
+                {% endif %}
+            </button>
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}

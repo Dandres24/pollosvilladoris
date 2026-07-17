@@ -1,0 +1,387 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">Seguridad y control</p>
+
+        <h2>Auditoría del sistema</h2>
+
+        <p class="subtitle">
+            Consulta las operaciones realizadas
+            por los usuarios dentro de la plataforma.
+        </p>
+    </div>
+</header>
+
+<section class="audit-summary-grid">
+
+    <article class="report-summary-card">
+        <span>Registros encontrados</span>
+
+        <strong>
+            {{ total_registros }}
+        </strong>
+    </article>
+
+    <article class="report-summary-card">
+        <span>Operaciones exitosas</span>
+
+        <strong class="report-positive">
+            {{ operaciones_exitosas }}
+        </strong>
+    </article>
+
+    <article class="report-summary-card">
+        <span>Operaciones fallidas</span>
+
+        <strong class="report-negative">
+            {{ operaciones_fallidas }}
+        </strong>
+    </article>
+
+    <article class="report-summary-card">
+        <span>Usuarios registrados</span>
+
+        <strong>
+            {{ usuarios_activos }}
+        </strong>
+    </article>
+
+</section>
+
+<section class="filter-card">
+
+    <form method="get" class="audit-filter-grid">
+
+        <div class="filter-field">
+            <label for="q">Buscar</label>
+
+            <input
+                type="search"
+                id="q"
+                name="q"
+                class="form-control"
+                value="{{ consulta }}"
+                placeholder="Usuario, ruta, descripción o IP"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="usuario">Usuario</label>
+
+            <select
+                id="usuario"
+                name="usuario"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for usuario in usuarios %}
+                    <option
+                        value="{{ usuario.id }}"
+                        {% if usuario_id == usuario.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ usuario.get_full_name|default:usuario.username }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="modulo">Módulo</label>
+
+            <select
+                id="modulo"
+                name="modulo"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for nombre_modulo in modulos %}
+                    <option
+                        value="{{ nombre_modulo }}"
+                        {% if modulo == nombre_modulo %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ nombre_modulo }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="tipo_accion">
+                Acción
+            </label>
+
+            <select
+                id="tipo_accion"
+                name="tipo_accion"
+                class="form-select"
+            >
+                <option value="">Todas</option>
+
+                {% for valor, etiqueta in tipos_accion %}
+                    <option
+                        value="{{ valor }}"
+                        {% if tipo_accion == valor %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ etiqueta }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="resultado">
+                Resultado
+            </label>
+
+            <select
+                id="resultado"
+                name="resultado"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                <option
+                    value="exitosos"
+                    {% if resultado == "exitosos" %}
+                        selected
+                    {% endif %}
+                >
+                    Exitosos
+                </option>
+
+                <option
+                    value="fallidos"
+                    {% if resultado == "fallidos" %}
+                        selected
+                    {% endif %}
+                >
+                    Fallidos
+                </option>
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="fecha_inicio">
+                Desde
+            </label>
+
+            <input
+                type="date"
+                id="fecha_inicio"
+                name="fecha_inicio"
+                class="form-control"
+                value="{{ fecha_inicio }}"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="fecha_fin">
+                Hasta
+            </label>
+
+            <input
+                type="date"
+                id="fecha_fin"
+                name="fecha_fin"
+                class="form-control"
+                value="{{ fecha_fin }}"
+            >
+        </div>
+
+        <div class="filter-actions">
+            <button
+                type="submit"
+                class="btn-secondary-app"
+            >
+                Consultar
+            </button>
+
+            <a
+                href="{% url 'gestion:auditoria_lista' %}"
+                class="btn-link-app"
+            >
+                Limpiar
+            </a>
+        </div>
+
+    </form>
+
+</section>
+
+<section class="table-card">
+
+    <div class="table-card-header">
+        <div>
+            <h3>Historial de operaciones</h3>
+
+            <p>
+                {{ total_registros }}
+                registro{{ total_registros|pluralize }}
+            </p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="app-table audit-table">
+            <thead>
+                <tr>
+                    <th>Fecha y hora</th>
+                    <th>Usuario</th>
+                    <th>Acción</th>
+                    <th>Módulo</th>
+                    <th>Ruta</th>
+                    <th>Resultado</th>
+                    <th>IP</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for registro in pagina %}
+                    <tr>
+                        <td>
+                            {{ registro.fecha_hora|date:"d/m/Y H:i:s" }}
+                        </td>
+
+                        <td>
+                            {% if registro.usuario %}
+                                <div class="table-primary-text">
+                                    {{ registro.usuario.username }}
+                                </div>
+
+                                <div class="table-secondary-text">
+                                    {{ registro.usuario.get_full_name|default:"Sin nombre" }}
+                                </div>
+                            {% else %}
+                                <span class="empty-value">
+                                    Desconocido
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <span class="audit-action-badge">
+                                {{ registro.get_tipo_accion_display }}
+                            </span>
+
+                            <div class="table-secondary-text">
+                                {{ registro.metodo }}
+                            </div>
+                        </td>
+
+                        <td>
+                            <span class="simple-badge">
+                                {{ registro.modulo|default:"Sistema" }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <div class="audit-route">
+                                {{ registro.nombre_ruta|default:"Sin nombre" }}
+                            </div>
+
+                            <div class="table-secondary-text audit-path">
+                                {{ registro.ruta }}
+                            </div>
+                        </td>
+
+                        <td>
+                            {% if registro.exitoso %}
+                                <span class="status-badge status-active">
+                                    Exitoso
+                                </span>
+                            {% else %}
+                                <span class="status-badge status-inactive">
+                                    Fallido
+                                </span>
+                            {% endif %}
+
+                            <div class="table-secondary-text">
+                                HTTP {{ registro.codigo_respuesta }}
+                            </div>
+                        </td>
+
+                        <td>
+                            {{ registro.direccion_ip|default:"No disponible" }}
+                        </td>
+                    </tr>
+
+                {% empty %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="table-empty-state">
+                                <div class="empty-icon">
+                                    🕵️
+                                </div>
+
+                                <h4>
+                                    No hay actividad registrada
+                                </h4>
+
+                                <p>
+                                    Las próximas operaciones realizadas
+                                    por los usuarios aparecerán aquí.
+                                </p>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+
+    {% if pagina.paginator.num_pages > 1 %}
+        <div class="pagination-container">
+
+            <div class="pagination-summary">
+                Página {{ pagina.number }}
+                de {{ pagina.paginator.num_pages }}
+            </div>
+
+            <div class="pagination-actions">
+
+                {% if pagina.has_previous %}
+                    <a
+                        href="?q={{ consulta|urlencode }}&usuario={{ usuario_id }}&modulo={{ modulo|urlencode }}&tipo_accion={{ tipo_accion }}&resultado={{ resultado }}&fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}&page={{ pagina.previous_page_number }}"
+                        class="pagination-button"
+                    >
+                        Anterior
+                    </a>
+                {% else %}
+                    <span class="pagination-button disabled">
+                        Anterior
+                    </span>
+                {% endif %}
+
+                {% if pagina.has_next %}
+                    <a
+                        href="?q={{ consulta|urlencode }}&usuario={{ usuario_id }}&modulo={{ modulo|urlencode }}&tipo_accion={{ tipo_accion }}&resultado={{ resultado }}&fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}&page={{ pagina.next_page_number }}"
+                        class="pagination-button"
+                    >
+                        Siguiente
+                    </a>
+                {% else %}
+                    <span class="pagination-button disabled">
+                        Siguiente
+                    </span>
+                {% endif %}
+
+            </div>
+        </div>
+    {% endif %}
+
+</section>
+
+{% endblock %}

@@ -1,0 +1,168 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">
+            Productos
+        </p>
+
+        <h2>
+            {% if es_edicion %}
+                Editar producto
+            {% else %}
+                Nuevo producto
+            {% endif %}
+        </h2>
+
+        <p class="subtitle">
+            Registra la información principal y selecciona
+            el centro de costo correspondiente.
+        </p>
+    </div>
+
+    <div class="module-actions">
+        <a
+            href="{% url 'gestion:productos_lista' %}"
+            class="btn-secondary-app"
+        >
+            Volver al listado
+        </a>
+    </div>
+</header>
+
+<section class="form-card">
+
+    <form method="post">
+        {% csrf_token %}
+
+        {% if formulario.non_field_errors %}
+            <div class="alert alert-danger">
+                {% for error in formulario.non_field_errors %}
+                    <div>
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="form-section-heading">
+            <h3>
+                Información del producto
+            </h3>
+
+            <p>
+                El nombre y el centro de costo son obligatorios.
+            </p>
+        </div>
+
+        <div class="form-grid">
+
+            <div class="form-field">
+                <label for="{{ formulario.nombre.id_for_label }}">
+                    Nombre del producto
+                </label>
+
+                {{ formulario.nombre }}
+
+                {% for error in formulario.nombre.errors %}
+                    <div class="field-error">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="form-field">
+                <label for="{{ formulario.centro_costo.id_for_label }}">
+                    Centro de costo
+                </label>
+
+                {{ formulario.centro_costo }}
+
+                <div class="field-help">
+                    Determina cómo se clasificará el producto
+                    dentro de los informes.
+                </div>
+
+                {% for error in formulario.centro_costo.errors %}
+                    <div class="field-error">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="form-field form-field-full">
+                <label for="{{ formulario.descripcion.id_for_label }}">
+                    Descripción
+                </label>
+
+                {{ formulario.descripcion }}
+
+                <div class="field-help">
+                    Puedes agregar información adicional para identificarlo.
+                </div>
+
+                {% for error in formulario.descripcion.errors %}
+                    <div class="field-error">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+        </div>
+
+        <div class="form-section-heading form-section-divider">
+            <h3>
+                Estado
+            </h3>
+
+            <p>
+                Define si el producto estará disponible en los formularios.
+            </p>
+        </div>
+
+        <div class="settings-grid settings-grid-single">
+
+            <label class="setting-card">
+                <div>
+                    <strong>
+                        Producto activo
+                    </strong>
+
+                    <p>
+                        Los productos inactivos conservan su historial,
+                        pero no estarán disponibles en nuevas ventas.
+                    </p>
+                </div>
+
+                {{ formulario.activo }}
+            </label>
+
+        </div>
+
+        <div class="form-footer">
+            <a
+                href="{% url 'gestion:productos_lista' %}"
+                class="btn-link-app"
+            >
+                Cancelar
+            </a>
+
+            <button
+                type="submit"
+                class="btn-primary-app"
+            >
+                {% if es_edicion %}
+                    Guardar cambios
+                {% else %}
+                    Crear producto
+                {% endif %}
+            </button>
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}

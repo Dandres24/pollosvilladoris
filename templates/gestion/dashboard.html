@@ -1,0 +1,632 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header dashboard-header">
+    <div>
+        <p class="eyebrow">Resumen general</p>
+
+        <h2>Dashboard</h2>
+
+        <p class="subtitle">
+            Información financiera y comercial
+            actualizada hasta el {{ hoy|date:"d/m/Y" }}.
+        </p>
+    </div>
+
+    <div class="module-actions">
+        <a
+            href="{% url 'gestion:venta_crear' %}"
+            class="btn-primary-app"
+        >
+            ＋ Nueva venta
+        </a>
+
+        <a
+            href="{% url 'gestion:compra_crear' %}"
+            class="btn-secondary-app"
+        >
+            ＋ Nueva compra
+        </a>
+    </div>
+</header>
+
+<section class="dashboard-kpis">
+
+    <article class="dashboard-kpi-card">
+        <div class="dashboard-kpi-top">
+            <span class="dashboard-kpi-icon">
+                🧾
+            </span>
+
+            <span class="dashboard-kpi-period">
+                Este mes
+            </span>
+        </div>
+
+        <span class="dashboard-kpi-label">
+            Ventas
+        </span>
+
+        <strong>
+            $ {{ total_ventas_mes|floatformat:0 }}
+        </strong>
+
+        <small>
+            {{ cantidad_ventas_mes }}
+            venta{{ cantidad_ventas_mes|pluralize }}
+        </small>
+    </article>
+
+    <article class="dashboard-kpi-card">
+        <div class="dashboard-kpi-top">
+            <span class="dashboard-kpi-icon">
+                🛒
+            </span>
+
+            <span class="dashboard-kpi-period">
+                Este mes
+            </span>
+        </div>
+
+        <span class="dashboard-kpi-label">
+            Compras
+        </span>
+
+        <strong>
+            $ {{ total_compras_mes|floatformat:0 }}
+        </strong>
+
+        <small>
+            {{ cantidad_compras_mes }}
+            compra{{ cantidad_compras_mes|pluralize }}
+        </small>
+    </article>
+
+    <article class="dashboard-kpi-card">
+        <div class="dashboard-kpi-top">
+            <span class="dashboard-kpi-icon">
+                💵
+            </span>
+
+            <span class="dashboard-kpi-period">
+                Caja general
+            </span>
+        </div>
+
+        <span class="dashboard-kpi-label">
+            Saldo de caja
+        </span>
+
+        <strong
+            class="{% if saldo_general >= 0 %}dashboard-positive{% else %}dashboard-negative{% endif %}"
+        >
+            $ {{ saldo_general|floatformat:0 }}
+        </strong>
+
+        <small>
+            Ingresos menos egresos activos
+        </small>
+    </article>
+
+    <article class="dashboard-kpi-card">
+        <div class="dashboard-kpi-top">
+            <span class="dashboard-kpi-icon">
+                💳
+            </span>
+
+            <span class="dashboard-kpi-period">
+                Cartera
+            </span>
+        </div>
+
+        <span class="dashboard-kpi-label">
+            Saldo pendiente
+        </span>
+
+        <strong class="dashboard-negative">
+            $ {{ cartera_pendiente|floatformat:0 }}
+        </strong>
+
+        <small>
+            {{ cuentas_pendientes }}
+            cuenta{{ cuentas_pendientes|pluralize }}
+            pendiente{{ cuentas_pendientes|pluralize }}
+        </small>
+    </article>
+
+</section>
+
+<section class="dashboard-secondary-kpis">
+
+    <article>
+        <span>Ventas de contado</span>
+
+        <strong>
+            $ {{ ventas_contado_mes|floatformat:0 }}
+        </strong>
+    </article>
+
+    <article>
+        <span>Ventas a crédito</span>
+
+        <strong>
+            $ {{ ventas_credito_mes|floatformat:0 }}
+        </strong>
+    </article>
+
+    <article>
+        <span>Ingresos del mes</span>
+
+        <strong class="dashboard-positive">
+            $ {{ ingresos_mes|floatformat:0 }}
+        </strong>
+    </article>
+
+    <article>
+        <span>Egresos del mes</span>
+
+        <strong class="dashboard-negative">
+            $ {{ egresos_mes|floatformat:0 }}
+        </strong>
+    </article>
+
+    <article>
+        <span>Resultado del mes</span>
+
+        <strong
+            class="{% if saldo_mes >= 0 %}dashboard-positive{% else %}dashboard-negative{% endif %}"
+        >
+            $ {{ saldo_mes|floatformat:0 }}
+        </strong>
+    </article>
+
+</section>
+
+<section class="dashboard-main-grid">
+
+    <article class="dashboard-panel dashboard-chart-panel">
+
+        <div class="dashboard-panel-header">
+            <div>
+                <h3>Flujo de caja</h3>
+
+                <p>
+                    Ingresos y egresos de los últimos siete días.
+                </p>
+            </div>
+
+            <a
+                href="{% url 'gestion:movimientos_caja_lista' %}"
+                class="dashboard-panel-link"
+            >
+                Ver movimientos
+            </a>
+        </div>
+
+        <div class="dashboard-chart-container">
+            <canvas id="cashChart"></canvas>
+        </div>
+
+    </article>
+
+    <article class="dashboard-panel">
+
+        <div class="dashboard-panel-header">
+            <div>
+                <h3>Cuentas por cobrar</h3>
+
+                <p>
+                    Ventas recientes con saldo pendiente.
+                </p>
+            </div>
+
+            <a
+                href="{% url 'gestion:cuentas_cobrar_lista' %}"
+                class="dashboard-panel-link"
+            >
+                Ver cartera
+            </a>
+        </div>
+
+        <div class="dashboard-list">
+
+            {% for venta in cuentas_cobrar_recientes %}
+
+                <a
+                    href="{% url 'gestion:cuenta_cobrar_detalle' venta.id %}"
+                    class="dashboard-list-item"
+                >
+                    <div class="dashboard-list-icon">
+                        💳
+                    </div>
+
+                    <div class="dashboard-list-content">
+                        <strong>
+                            {{ venta.cliente.nombre }}
+                        </strong>
+
+                        <span>
+                            {{ venta.numero_venta }} ·
+                            {{ venta.fecha|date:"d/m/Y" }}
+                        </span>
+                    </div>
+
+                    <div class="dashboard-list-value">
+                        <strong class="dashboard-negative">
+                            $ {{ venta.saldo_dashboard|floatformat:0 }}
+                        </strong>
+
+                        <span>Pendiente</span>
+                    </div>
+                </a>
+
+            {% empty %}
+
+                <div class="dashboard-empty">
+                    <span>✅</span>
+
+                    <strong>
+                        No hay saldos pendientes
+                    </strong>
+
+                    <p>
+                        Las ventas a crédito pendientes
+                        aparecerán aquí.
+                    </p>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </article>
+
+</section>
+
+<section class="dashboard-columns">
+
+    <article class="dashboard-panel">
+
+        <div class="dashboard-panel-header">
+            <div>
+                <h3>Ventas recientes</h3>
+
+                <p>
+                    Últimas ventas registradas.
+                </p>
+            </div>
+
+            <a
+                href="{% url 'gestion:ventas_lista' %}"
+                class="dashboard-panel-link"
+            >
+                Ver todas
+            </a>
+        </div>
+
+        <div class="dashboard-list">
+
+            {% for venta in ventas_recientes %}
+
+                <a
+                    href="{% url 'gestion:venta_detalle' venta.id %}"
+                    class="dashboard-list-item"
+                >
+                    <div class="dashboard-list-icon">
+                        🧾
+                    </div>
+
+                    <div class="dashboard-list-content">
+                        <strong>
+                            {{ venta.cliente.nombre }}
+                        </strong>
+
+                        <span>
+                            {{ venta.numero_venta }} ·
+                            {{ venta.get_tipo_display }}
+                        </span>
+                    </div>
+
+                    <div class="dashboard-list-value">
+                        <strong>
+                            $ {{ venta.valor_total|floatformat:0 }}
+                        </strong>
+
+                        <span>
+                            {{ venta.fecha|date:"d/m/Y" }}
+                        </span>
+                    </div>
+                </a>
+
+            {% empty %}
+
+                <div class="dashboard-empty">
+                    <span>🧾</span>
+
+                    <strong>
+                        No hay ventas registradas
+                    </strong>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </article>
+
+    <article class="dashboard-panel">
+
+        <div class="dashboard-panel-header">
+            <div>
+                <h3>Compras recientes</h3>
+
+                <p>
+                    Últimas compras registradas.
+                </p>
+            </div>
+
+            <a
+                href="{% url 'gestion:compras_lista' %}"
+                class="dashboard-panel-link"
+            >
+                Ver todas
+            </a>
+        </div>
+
+        <div class="dashboard-list">
+
+            {% for compra in compras_recientes %}
+
+                <a
+                    href="{% url 'gestion:compra_detalle' compra.id %}"
+                    class="dashboard-list-item"
+                >
+                    <div class="dashboard-list-icon">
+                        🛒
+                    </div>
+
+                    <div class="dashboard-list-content">
+                        <strong>
+                            {{ compra.proveedor.nombre }}
+                        </strong>
+
+                        <span>
+                            {{ compra.numero_compra }}
+                        </span>
+                    </div>
+
+                    <div class="dashboard-list-value">
+                        <strong>
+                            $ {{ compra.valor_total|floatformat:0 }}
+                        </strong>
+
+                        <span>
+                            {{ compra.fecha|date:"d/m/Y" }}
+                        </span>
+                    </div>
+                </a>
+
+            {% empty %}
+
+                <div class="dashboard-empty">
+                    <span>🛒</span>
+
+                    <strong>
+                        No hay compras registradas
+                    </strong>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </article>
+
+</section>
+
+<section class="dashboard-panel dashboard-movements-panel">
+
+    <div class="dashboard-panel-header">
+        <div>
+            <h3>Movimientos recientes</h3>
+
+            <p>
+                Últimos ingresos y egresos de caja.
+            </p>
+        </div>
+
+        <a
+            href="{% url 'gestion:movimientos_caja_lista' %}"
+            class="dashboard-panel-link"
+        >
+            Ver todos
+        </a>
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="app-table dashboard-movements-table">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Concepto</th>
+                    <th>Origen</th>
+                    <th>Flujo</th>
+                    <th>Tipo</th>
+                    <th>Valor</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for movimiento in movimientos_recientes %}
+
+                    <tr>
+                        <td>
+                            {{ movimiento.fecha|date:"d/m/Y" }}
+                        </td>
+
+                        <td>
+                            <a
+                                href="{% url 'gestion:movimiento_caja_detalle' movimiento.id %}"
+                                class="dashboard-record-link"
+                            >
+                                {{ movimiento.concepto }}
+                            </a>
+                        </td>
+
+                        <td>
+                            {{ movimiento.get_origen_display }}
+                        </td>
+
+                        <td>
+                            {{ movimiento.flujo_pago.nombre }}
+                        </td>
+
+                        <td>
+                            {% if movimiento.tipo == "INGRESO" %}
+                                <span class="movement-type movement-income">
+                                    ↑ Ingreso
+                                </span>
+                            {% else %}
+                                <span class="movement-type movement-expense">
+                                    ↓ Egreso
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if movimiento.tipo == "INGRESO" %}
+                                <strong class="cash-income-value">
+                                    + $ {{ movimiento.valor|floatformat:0 }}
+                                </strong>
+                            {% else %}
+                                <strong class="cash-expense-value">
+                                    - $ {{ movimiento.valor|floatformat:0 }}
+                                </strong>
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+                        <td colspan="6">
+                            <div class="table-empty-state">
+                                <div class="empty-icon">
+                                    💵
+                                </div>
+
+                                <h4>
+                                    No hay movimientos recientes
+                                </h4>
+                            </div>
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+        </table>
+
+    </div>
+
+</section>
+
+{{ grafica_caja|json_script:"grafica-caja-data" }}
+
+{% endblock %}
+
+{% block extra_js %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    const graficaData = JSON.parse(
+        document.getElementById(
+            "grafica-caja-data"
+        ).textContent
+    );
+
+    const cashChartElement = document.getElementById(
+        "cashChart"
+    );
+
+    if (cashChartElement) {
+        new Chart(cashChartElement, {
+            type: "bar",
+
+            data: {
+                labels: graficaData.etiquetas,
+
+                datasets: [
+                    {
+                        label: "Ingresos",
+                        data: graficaData.ingresos,
+                        borderWidth: 1,
+                        borderRadius: 6,
+                    },
+                    {
+                        label: "Egresos",
+                        data: graficaData.egresos,
+                        borderWidth: 1,
+                        borderRadius: 6,
+                    },
+                ],
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                    },
+
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const valor = new Intl.NumberFormat(
+                                    "es-CO",
+                                    {
+                                        style: "currency",
+                                        currency: "COP",
+                                        maximumFractionDigits: 0,
+                                    }
+                                ).format(context.raw);
+
+                                return (
+                                    context.dataset.label
+                                    + ": "
+                                    + valor
+                                );
+                            },
+                        },
+                    },
+                },
+
+                scales: {
+                    y: {
+                        beginAtZero: true,
+
+                        ticks: {
+                            callback: function(value) {
+                                return new Intl.NumberFormat(
+                                    "es-CO",
+                                    {
+                                        notation: "compact",
+                                        maximumFractionDigits: 1,
+                                    }
+                                ).format(value);
+                            },
+                        },
+                    },
+                },
+            },
+        });
+    }
+</script>
+
+{% endblock %}

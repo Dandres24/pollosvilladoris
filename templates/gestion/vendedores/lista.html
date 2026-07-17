@@ -1,0 +1,304 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">
+            Comercial
+        </p>
+
+        <h2>
+            Vendedores
+        </h2>
+
+        <p class="subtitle">
+            Administra las personas responsables de las ventas,
+            los clientes y el recaudo de cartera.
+        </p>
+    </div>
+
+    <div class="module-actions">
+        <a
+            href="{% url 'gestion:vendedor_crear' %}"
+            class="btn-primary-app"
+        >
+            <span>＋</span>
+            Nuevo vendedor
+        </a>
+    </div>
+</header>
+
+<section class="filter-card">
+
+    <form method="get" class="filter-grid">
+
+        <div class="filter-field filter-field-large">
+            <label for="q">
+                Buscar
+            </label>
+
+            <input
+                type="search"
+                id="q"
+                name="q"
+                class="form-control"
+                value="{{ consulta }}"
+                placeholder="Buscar por nombre o descripción"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="estado">
+                Estado
+            </label>
+
+            <select
+                id="estado"
+                name="estado"
+                class="form-select"
+            >
+                <option
+                    value="todos"
+                    {% if estado == "todos" %}selected{% endif %}
+                >
+                    Todos
+                </option>
+
+                <option
+                    value="activos"
+                    {% if estado == "activos" %}selected{% endif %}
+                >
+                    Activos
+                </option>
+
+                <option
+                    value="inactivos"
+                    {% if estado == "inactivos" %}selected{% endif %}
+                >
+                    Inactivos
+                </option>
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button
+                type="submit"
+                class="btn-secondary-app"
+            >
+                Buscar
+            </button>
+
+            <a
+                href="{% url 'gestion:vendedores_lista' %}"
+                class="btn-link-app"
+            >
+                Limpiar
+            </a>
+        </div>
+
+    </form>
+
+</section>
+
+<section class="table-card">
+
+    <div class="table-card-header">
+        <div>
+            <h3>
+                Listado de vendedores
+            </h3>
+
+            <p>
+                {{ total_registros }}
+                registro{{ total_registros|pluralize }}
+                encontrado{{ total_registros|pluralize }}
+            </p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="app-table vendedores-table">
+            <thead>
+                <tr>
+                    <th>Vendedor</th>
+                    <th>Descripción</th>
+                    <th>Estado</th>
+                    <th>Última actualización</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for vendedor in pagina %}
+
+                    <tr>
+                        <td>
+                            <div class="person-cell">
+                                <div class="person-avatar">
+                                    {{ vendedor.nombre|first|upper }}
+                                </div>
+
+                                <div>
+                                    <div class="table-primary-text">
+                                        {{ vendedor.nombre }}
+                                    </div>
+
+                                    <div class="table-secondary-text">
+                                        Vendedor registrado
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+
+                        <td>
+                            <div
+                                class="description-cell"
+                                title="{{ vendedor.descripcion }}"
+                            >
+                                {% if vendedor.descripcion %}
+                                    {{ vendedor.descripcion|truncatechars:85 }}
+                                {% else %}
+                                    Sin descripción
+                                {% endif %}
+                            </div>
+                        </td>
+
+                        <td>
+                            {% if vendedor.activo %}
+                                <span class="status-badge status-active">
+                                    Activo
+                                </span>
+                            {% else %}
+                                <span class="status-badge status-inactive">
+                                    Inactivo
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <span class="table-date">
+                                {{ vendedor.actualizado_en|date:"d/m/Y H:i" }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <div class="table-actions">
+
+                                <a
+                                    href="{% url 'gestion:vendedor_editar' vendedor.id %}"
+                                    class="btn-table"
+                                >
+                                    Editar
+                                </a>
+
+                                <form
+                                    method="post"
+                                    action="{% url 'gestion:vendedor_cambiar_estado' vendedor.id %}"
+                                    class="d-inline"
+                                    onsubmit="return confirm(
+                                        '¿Deseas {% if vendedor.activo %}inactivar{% else %}activar{% endif %} al vendedor {{ vendedor.nombre|escapejs }}?'
+                                    );"
+                                >
+                                    {% csrf_token %}
+
+                                    <input
+                                        type="hidden"
+                                        name="next"
+                                        value="{{ request.get_full_path }}"
+                                    >
+
+                                    <button
+                                        type="submit"
+                                        class="btn-table-link {% if vendedor.activo %}danger{% else %}success{% endif %}"
+                                    >
+                                        {% if vendedor.activo %}
+                                            Inactivar
+                                        {% else %}
+                                            Activar
+                                        {% endif %}
+                                    </button>
+                                </form>
+
+                            </div>
+                        </td>
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+                        <td colspan="5">
+                            <div class="table-empty-state">
+                                <div class="empty-icon">
+                                    💼
+                                </div>
+
+                                <h4>
+                                    No se encontraron vendedores
+                                </h4>
+
+                                <p>
+                                    Cambia los filtros o registra
+                                    el primer vendedor.
+                                </p>
+
+                                <a
+                                    href="{% url 'gestion:vendedor_crear' %}"
+                                    class="btn-primary-app"
+                                >
+                                    Crear vendedor
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+
+                {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+
+    {% if pagina.paginator.num_pages > 1 %}
+        <div class="pagination-container">
+
+            <div class="pagination-summary">
+                Página {{ pagina.number }}
+                de {{ pagina.paginator.num_pages }}
+            </div>
+
+            <div class="pagination-actions">
+
+                {% if pagina.has_previous %}
+                    <a
+                        href="?q={{ consulta|urlencode }}&estado={{ estado }}&page={{ pagina.previous_page_number }}"
+                        class="pagination-button"
+                    >
+                        Anterior
+                    </a>
+                {% else %}
+                    <span class="pagination-button disabled">
+                        Anterior
+                    </span>
+                {% endif %}
+
+                {% if pagina.has_next %}
+                    <a
+                        href="?q={{ consulta|urlencode }}&estado={{ estado }}&page={{ pagina.next_page_number }}"
+                        class="pagination-button"
+                    >
+                        Siguiente
+                    </a>
+                {% else %}
+                    <span class="pagination-button disabled">
+                        Siguiente
+                    </span>
+                {% endif %}
+
+            </div>
+        </div>
+    {% endif %}
+
+</section>
+
+{% endblock %}

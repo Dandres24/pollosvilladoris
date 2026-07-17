@@ -1,0 +1,308 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">Operaciones</p>
+
+        <h2>Compras</h2>
+
+        <p class="subtitle">
+            Registra y consulta las compras realizadas
+            a proveedores.
+        </p>
+    </div>
+
+    <div class="module-actions">
+        {% if perms.gestion.add_compra %}
+        <a
+            href="{% url 'gestion:compra_crear' %}"
+            class="btn-primary-app"
+        >
+            <span>＋</span>
+            Nueva compra
+        </a>
+        {% endif %}
+    </div>
+</header>
+
+<section class="filter-card">
+
+    <form method="get" class="purchase-filter-grid">
+
+        <div class="filter-field">
+            <label for="q">Buscar</label>
+
+            <input
+                type="search"
+                id="q"
+                name="q"
+                class="form-control"
+                value="{{ consulta }}"
+                placeholder="Número, factura o proveedor"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="proveedor">Proveedor</label>
+
+            <select
+                id="proveedor"
+                name="proveedor"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for proveedor in proveedores %}
+                    <option
+                        value="{{ proveedor.id }}"
+                        {% if proveedor_id == proveedor.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ proveedor.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="fecha_inicio">Desde</label>
+
+            <input
+                type="date"
+                id="fecha_inicio"
+                name="fecha_inicio"
+                class="form-control"
+                value="{{ fecha_inicio }}"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="fecha_fin">Hasta</label>
+
+            <input
+                type="date"
+                id="fecha_fin"
+                name="fecha_fin"
+                class="form-control"
+                value="{{ fecha_fin }}"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="estado">Estado</label>
+
+            <select
+                id="estado"
+                name="estado"
+                class="form-select"
+            >
+                <option value="todos"
+                    {% if estado == "todos" %}selected{% endif %}
+                >
+                    Todos
+                </option>
+
+                <option value="activos"
+                    {% if estado == "activos" %}selected{% endif %}
+                >
+                    Activos
+                </option>
+
+                <option value="inactivos"
+                    {% if estado == "inactivos" %}selected{% endif %}
+                >
+                    Inactivos
+                </option>
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button
+                type="submit"
+                class="btn-secondary-app"
+            >
+                Buscar
+            </button>
+
+            <a
+                href="{% url 'gestion:compras_lista' %}"
+                class="btn-link-app"
+            >
+                Limpiar
+            </a>
+        </div>
+
+    </form>
+
+</section>
+
+<section class="table-card">
+
+    <div class="table-card-header">
+        <div>
+            <h3>Compras registradas</h3>
+
+            <p>
+                {{ total_registros }}
+                registro{{ total_registros|pluralize }}
+            </p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="app-table compras-table">
+            <thead>
+                <tr>
+                    <th>Número</th>
+                    <th>Fecha</th>
+                    <th>Proveedor</th>
+                    <th>Factura</th>
+                    <th>Flujo</th>
+                    <th>Total</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for compra in pagina %}
+                    <tr>
+                        <td>
+                            <a
+                                href="{% url 'gestion:compra_detalle' compra.id %}"
+                                class="record-number"
+                            >
+                                {{ compra.numero_compra }}
+                            </a>
+                        </td>
+
+                        <td>
+                            {{ compra.fecha|date:"d/m/Y" }}
+                        </td>
+
+                        <td>
+                            <div class="table-primary-text">
+                                {{ compra.proveedor.nombre }}
+                            </div>
+                        </td>
+
+                        <td>
+                            {% if compra.numero_factura %}
+                                {{ compra.numero_factura }}
+                            {% else %}
+                                <span class="empty-value">
+                                    Sin factura
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <span class="simple-badge">
+                                {{ compra.flujo_pago.nombre }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <strong class="money-value">
+                                $ {{ compra.valor_total|floatformat:0 }}
+                            </strong>
+                        </td>
+
+                        <td>
+                            {% if compra.activo %}
+                                <span class="status-badge status-active">
+                                    Activa
+                                </span>
+                            {% else %}
+                                <span class="status-badge status-inactive">
+                                    Inactiva
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <div class="table-actions">
+
+                                <a
+                                    href="{% url 'gestion:compra_detalle' compra.id %}"
+                                    class="btn-table"
+                                >
+                                    Ver
+                                </a>
+
+                                {% if perms.gestion.change_compra %}
+                                <a
+                                    href="{% url 'gestion:compra_editar' compra.id %}"
+                                    class="btn-table"
+                                >
+                                    Editar
+                                </a>
+                                {% endif %}
+
+                                <form
+                                    method="post"
+                                    action="{% url 'gestion:compra_cambiar_estado' compra.id %}"
+                                    class="d-inline"
+                                    onsubmit="return confirm(
+                                        '¿Deseas cambiar el estado de esta compra?'
+                                    );"
+                                >
+                                    {% csrf_token %}
+
+                                    <input
+                                        type="hidden"
+                                        name="next"
+                                        value="{{ request.get_full_path }}"
+                                    >
+
+                                    <button
+                                        type="submit"
+                                        class="btn-table-link {% if compra.activo %}danger{% else %}success{% endif %}"
+                                    >
+                                        {% if compra.activo %}
+                                            Inactivar
+                                        {% else %}
+                                            Activar
+                                        {% endif %}
+                                    </button>
+                                </form>
+
+                            </div>
+                        </td>
+                    </tr>
+
+                {% empty %}
+                    <tr>
+                        <td colspan="8">
+                            <div class="table-empty-state">
+                                <div class="empty-icon">🛒</div>
+
+                                <h4>No hay compras registradas</h4>
+
+                                <p>
+                                    Registra la primera compra
+                                    con sus conceptos y valores.
+                                </p>
+
+                                <a
+                                    href="{% url 'gestion:compra_crear' %}"
+                                    class="btn-primary-app"
+                                >
+                                    Crear compra
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+
+</section>
+
+{% endblock %}

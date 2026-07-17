@@ -1,0 +1,526 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">Reportes</p>
+
+        <h2>Reporte de productos vendidos</h2>
+
+        <p class="subtitle">
+            Analiza los productos, cantidades, vendedores
+            y zonas con mayor valor de ventas.
+        </p>
+    </div>
+
+    <div class="module-actions">
+
+        <a
+            href="{% url 'gestion:reportes_inicio' %}"
+            class="btn-secondary-app"
+        >
+            ← Centro de reportes
+        </a>
+
+        <a
+            href="{% url 'gestion:reporte_productos_vendidos_excel' %}?{{ request.GET.urlencode }}"
+            class="btn-primary-app"
+        >
+            📥 Exportar a Excel
+        </a>
+
+    </div>
+</header>
+
+<section class="product-report-summary">
+
+    <article class="report-summary-card">
+        <span>Total vendido</span>
+
+        <strong class="report-positive">
+            $ {{ total_vendido|floatformat:0 }}
+        </strong>
+    </article>
+
+    <article class="report-summary-card">
+        <span>Cantidad vendida</span>
+
+        <strong>
+            {{ cantidad_vendida|floatformat:3 }}
+        </strong>
+    </article>
+
+    <article class="report-summary-card">
+        <span>Precio promedio</span>
+
+        <strong>
+            $ {{ precio_promedio|floatformat:0 }}
+        </strong>
+    </article>
+
+    <article class="report-summary-card">
+        <span>Ventas relacionadas</span>
+
+        <strong>
+            {{ cantidad_ventas }}
+        </strong>
+    </article>
+
+    <article class="report-summary-card">
+        <span>Productos diferentes</span>
+
+        <strong>
+            {{ cantidad_productos }}
+        </strong>
+    </article>
+
+</section>
+
+<section class="filter-card">
+
+    <form method="get" class="product-report-filter-grid">
+
+        <div class="filter-field">
+            <label for="q">Buscar</label>
+
+            <input
+                type="search"
+                id="q"
+                name="q"
+                class="form-control"
+                value="{{ consulta }}"
+                placeholder="Producto, cliente o venta"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="producto">Producto</label>
+
+            <select
+                id="producto"
+                name="producto"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for producto in productos %}
+                    <option
+                        value="{{ producto.id }}"
+                        {% if producto_id == producto.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ producto.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="centro_costo">
+                Centro de costo
+            </label>
+
+            <select
+                id="centro_costo"
+                name="centro_costo"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for centro in centros_costo %}
+                    <option
+                        value="{{ centro.id }}"
+                        {% if centro_costo_id == centro.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ centro.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="vendedor">Vendedor</label>
+
+            <select
+                id="vendedor"
+                name="vendedor"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for vendedor in vendedores %}
+                    <option
+                        value="{{ vendedor.id }}"
+                        {% if vendedor_id == vendedor.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ vendedor.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="zona">Zona</label>
+
+            <select
+                id="zona"
+                name="zona"
+                class="form-select"
+            >
+                <option value="">Todas</option>
+
+                {% for zona in zonas %}
+                    <option
+                        value="{{ zona.id }}"
+                        {% if zona_id == zona.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ zona.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="tipo_venta">Tipo de venta</label>
+
+            <select
+                id="tipo_venta"
+                name="tipo_venta"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for valor, etiqueta in tipos_venta %}
+                    <option
+                        value="{{ valor }}"
+                        {% if tipo_venta == valor %}selected{% endif %}
+                    >
+                        {{ etiqueta }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="fecha_inicio">Desde</label>
+
+            <input
+                type="date"
+                id="fecha_inicio"
+                name="fecha_inicio"
+                class="form-control"
+                value="{{ fecha_inicio }}"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="fecha_fin">Hasta</label>
+
+            <input
+                type="date"
+                id="fecha_fin"
+                name="fecha_fin"
+                class="form-control"
+                value="{{ fecha_fin }}"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="estado">Estado</label>
+
+            <select
+                id="estado"
+                name="estado"
+                class="form-select"
+            >
+                <option
+                    value="todos"
+                    {% if estado == "todos" %}selected{% endif %}
+                >
+                    Todos
+                </option>
+
+                <option
+                    value="activos"
+                    {% if estado == "activos" %}selected{% endif %}
+                >
+                    Activos
+                </option>
+
+                <option
+                    value="inactivos"
+                    {% if estado == "inactivos" %}selected{% endif %}
+                >
+                    Inactivos
+                </option>
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button
+                type="submit"
+                class="btn-secondary-app"
+            >
+                Consultar
+            </button>
+
+            <a
+                href="{% url 'gestion:reporte_productos_vendidos' %}"
+                class="btn-link-app"
+            >
+                Limpiar
+            </a>
+        </div>
+
+    </form>
+
+</section>
+
+<section class="table-card">
+
+    <div class="table-card-header">
+        <div>
+            <h3>Detalle de productos vendidos</h3>
+
+            <p>
+                {{ cantidad_items }}
+                registro{{ cantidad_items|pluralize }}
+            </p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="app-table product-report-table">
+            <thead>
+                <tr>
+                    <th>Venta</th>
+                    <th>Fecha</th>
+                    <th>Cliente</th>
+                    <th>Vendedor</th>
+                    <th>Zona</th>
+                    <th>Producto</th>
+                    <th>Centro</th>
+                    <th>Cantidad</th>
+                    <th>Precio</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for item in pagina %}
+                    <tr>
+                        <td>
+                            <a
+                                href="{% url 'gestion:venta_detalle' item.venta.id %}"
+                                class="record-number"
+                            >
+                                {{ item.venta.numero_venta }}
+                            </a>
+                        </td>
+
+                        <td>
+                            {{ item.venta.fecha|date:"d/m/Y" }}
+                        </td>
+
+                        <td>
+                            {{ item.venta.cliente.nombre }}
+                        </td>
+
+                        <td>
+                            {{ item.venta.vendedor.nombre }}
+                        </td>
+
+                        <td>
+                            {{ item.venta.zona.nombre }}
+                        </td>
+
+                        <td>
+                            <strong>
+                                {{ item.producto.nombre }}
+                            </strong>
+                        </td>
+
+                        <td>
+                            <span class="simple-badge">
+                                {{ item.producto.centro_costo.nombre }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {{ item.cantidad|floatformat:3 }}
+                        </td>
+
+                        <td>
+                            $ {{ item.precio_unitario|floatformat:0 }}
+                        </td>
+
+                        <td>
+                            <strong class="report-positive">
+                                $ {{ item.valor_total|floatformat:0 }}
+                            </strong>
+                        </td>
+                    </tr>
+
+                {% empty %}
+                    <tr>
+                        <td colspan="10">
+                            <div class="table-empty-state">
+                                <div class="empty-icon">
+                                    📦
+                                </div>
+
+                                <h4>
+                                    No se encontraron productos
+                                </h4>
+
+                                <p>
+                                    Cambia los filtros para consultar
+                                    otros resultados.
+                                </p>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+
+            </tbody>
+        </table>
+
+    </div>
+
+    {% if pagina.paginator.num_pages > 1 %}
+        <div class="pagination-container">
+
+            <div class="pagination-summary">
+                Página {{ pagina.number }}
+                de {{ pagina.paginator.num_pages }}
+            </div>
+
+            <div class="pagination-actions">
+
+                {% if pagina.has_previous %}
+                    <a
+                        href="?q={{ consulta|urlencode }}&producto={{ producto_id }}&centro_costo={{ centro_costo_id }}&vendedor={{ vendedor_id }}&zona={{ zona_id }}&tipo_venta={{ tipo_venta }}&fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}&estado={{ estado }}&page={{ pagina.previous_page_number }}"
+                        class="pagination-button"
+                    >
+                        Anterior
+                    </a>
+                {% else %}
+                    <span class="pagination-button disabled">
+                        Anterior
+                    </span>
+                {% endif %}
+
+                {% if pagina.has_next %}
+                    <a
+                        href="?q={{ consulta|urlencode }}&producto={{ producto_id }}&centro_costo={{ centro_costo_id }}&vendedor={{ vendedor_id }}&zona={{ zona_id }}&tipo_venta={{ tipo_venta }}&fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}&estado={{ estado }}&page={{ pagina.next_page_number }}"
+                        class="pagination-button"
+                    >
+                        Siguiente
+                    </a>
+                {% else %}
+                    <span class="pagination-button disabled">
+                        Siguiente
+                    </span>
+                {% endif %}
+
+            </div>
+        </div>
+    {% endif %}
+
+</section>
+
+<section class="product-report-breakdown">
+
+    <article class="dashboard-panel">
+        <div class="dashboard-panel-header">
+            <div>
+                <h3>Productos con mayores ventas</h3>
+                <p>Ordenados por valor total vendido.</p>
+            </div>
+        </div>
+
+        <div class="report-ranking-list">
+            {% for registro in resumen_productos %}
+                <div class="report-ranking-item">
+                    <div class="report-ranking-position">
+                        {{ forloop.counter }}
+                    </div>
+
+                    <div class="report-ranking-content">
+                        <strong>
+                            {{ registro.producto__nombre }}
+                        </strong>
+
+                        <span>
+                            {{ registro.cantidad|floatformat:3 }}
+                            unidades · {{ registro.ventas }}
+                            venta{{ registro.ventas|pluralize }}
+                        </span>
+                    </div>
+
+                    <strong class="report-positive">
+                        $ {{ registro.total|floatformat:0 }}
+                    </strong>
+                </div>
+
+            {% empty %}
+                <div class="dashboard-empty">
+                    Sin resultados
+                </div>
+            {% endfor %}
+        </div>
+    </article>
+
+    <article class="dashboard-panel">
+        <div class="dashboard-panel-header">
+            <div>
+                <h3>Ventas por centro de costo</h3>
+                <p>Distribución comercial por categoría.</p>
+            </div>
+        </div>
+
+        <div class="report-ranking-list">
+            {% for registro in resumen_centros %}
+                <div class="report-ranking-item">
+                    <div
+                        class="report-cost-center-dot"
+                        style="background-color: {{ registro.producto__centro_costo__color }};"
+                    ></div>
+
+                    <div class="report-ranking-content">
+                        <strong>
+                            {{ registro.producto__centro_costo__nombre }}
+                        </strong>
+
+                        <span>
+                            {{ registro.productos }}
+                            producto{{ registro.productos|pluralize }}
+                        </span>
+                    </div>
+
+                    <strong>
+                        $ {{ registro.total|floatformat:0 }}
+                    </strong>
+                </div>
+
+            {% empty %}
+                <div class="dashboard-empty">
+                    Sin resultados
+                </div>
+            {% endfor %}
+        </div>
+    </article>
+
+</section>
+
+{% endblock %}

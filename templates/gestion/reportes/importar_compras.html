@@ -1,0 +1,246 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">Corrección de información</p>
+
+        <h2>Importar correcciones de compras</h2>
+
+        <p class="subtitle">
+            Sube un Excel exportado desde el sistema
+            para corregir cantidades, precios, unidades
+            u observaciones.
+        </p>
+    </div>
+
+    <div class="module-actions">
+        <a
+            href="{% url 'gestion:reporte_compras' %}"
+            class="btn-secondary-app"
+        >
+            Volver al reporte
+        </a>
+    </div>
+</header>
+
+<section class="form-card import-instructions-card">
+
+    <h3>Instrucciones</h3>
+
+    <ol>
+        <li>
+            Descarga el reporte de compras en Excel.
+        </li>
+
+        <li>
+            Corrige únicamente las columnas Unidad,
+            Cantidad, Precio unitario u Observación
+            de la hoja Detalle.
+        </li>
+
+        <li>
+            No elimines ni modifiques las columnas
+            ID_COMPRA e ID_ITEM.
+        </li>
+
+        <li>
+            Guarda el archivo en formato XLSX
+            y súbelo en esta pantalla.
+        </li>
+    </ol>
+
+    <form
+        method="post"
+        enctype="multipart/form-data"
+        class="import-upload-form"
+    >
+        {% csrf_token %}
+
+        <div class="form-field">
+            <label for="archivo">
+                Archivo Excel
+            </label>
+
+            <input
+                type="file"
+                id="archivo"
+                name="archivo"
+                class="form-control"
+                accept=".xlsx"
+                required
+            >
+
+            <div class="field-help">
+                Tamaño máximo: 5 MB.
+            </div>
+        </div>
+
+        <button
+            type="submit"
+            class="btn-primary-app"
+        >
+            Validar y mostrar cambios
+        </button>
+    </form>
+
+</section>
+
+{% if errores %}
+    <section class="table-card import-errors-card">
+
+        <div class="table-card-header">
+            <div>
+                <h3>Errores encontrados</h3>
+
+                <p>
+                    {{ cantidad_errores }}
+                    fila{{ cantidad_errores|pluralize }}
+                    con problemas
+                </p>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="app-table">
+                <thead>
+                    <tr>
+                        <th>Fila</th>
+                        <th>Error</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for error in errores %}
+                        <tr>
+                            <td>{{ error.fila }}</td>
+                            <td>{{ error.mensaje }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    </section>
+{% endif %}
+
+{% if correcciones %}
+    <section class="table-card">
+
+        <div class="table-card-header">
+            <div>
+                <h3>Vista previa de correcciones</h3>
+
+                <p>
+                    {{ cantidad_correcciones }}
+                    detalle{{ cantidad_correcciones|pluralize }}
+                    será modificado
+                </p>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="app-table import-preview-table">
+                <thead>
+                    <tr>
+                        <th>Fila</th>
+                        <th>Compra</th>
+                        <th>Concepto</th>
+                        <th>Centro de costo</th>
+                        <th>Cambios encontrados</th>
+                        <th>Nuevo total</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for correccion in correcciones %}
+                        <tr>
+                            <td>
+                                {{ correccion.fila }}
+                            </td>
+
+                            <td>
+                                <strong>
+                                    {{ correccion.numero_compra }}
+                                </strong>
+                            </td>
+
+                            <td>
+                                {{ correccion.concepto }}
+                            </td>
+
+                            <td>
+                                {{ correccion.centro_costo }}
+                            </td>
+
+                            <td>
+                                <div class="import-change-list">
+                                    {% for cambio in correccion.cambios %}
+                                        <div>
+                                            <strong>
+                                                {{ cambio.campo }}
+                                            </strong>
+
+                                            <span class="old-value">
+                                                {{ cambio.anterior|default:"Vacío" }}
+                                            </span>
+
+                                            <span>→</span>
+
+                                            <span class="new-value">
+                                                {{ cambio.nuevo|default:"Vacío" }}
+                                            </span>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </td>
+
+                            <td>
+                                ${{ correccion.valor_nuevo }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        </div>
+
+        <div class="import-confirm-footer">
+
+            {% if errores %}
+                <p class="import-warning-text">
+                    Las filas con errores no serán modificadas.
+                    Revisa el archivo antes de confirmar.
+                </p>
+            {% else %}
+                <p>
+                    Revisa cuidadosamente los cambios
+                    antes de aplicarlos.
+                </p>
+            {% endif %}
+
+            <form
+                method="post"
+                action="{% url 'gestion:confirmar_correcciones_compras' %}"
+                onsubmit="return confirm(
+                    '¿Confirmas la actualización de estos registros?'
+                );"
+            >
+                {% csrf_token %}
+
+                <button
+                    type="submit"
+                    class="btn-primary-app"
+                >
+                    Confirmar correcciones
+                </button>
+            </form>
+
+        </div>
+
+    </section>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,555 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">Reportes</p>
+
+        <h2>Reporte general de compras</h2>
+
+        <p class="subtitle">
+            Consulta las compras realizadas, sus conceptos,
+            proveedores y centros de costo.
+        </p>
+    </div>
+
+    <div class="module-actions">
+
+        <a
+            href="{% url 'gestion:reportes_inicio' %}"
+            class="btn-secondary-app"
+        >
+            ← Centro de reportes
+        </a>
+
+        {% if perms.gestion.change_compra %}
+            <a
+                href="{% url 'gestion:importar_correcciones_compras' %}"
+                class="btn-secondary-app"
+            >
+                ↑ Importar correcciones
+            </a>
+        {% endif %}
+
+        <a
+            href="{% url 'gestion:reporte_compras_excel' %}?{{ request.GET.urlencode }}"
+            class="btn-primary-app"
+        >
+            📥 Exportar a Excel
+        </a>
+
+    </div>
+</header>
+
+<section class="report-summary-grid purchases-report-summary">
+
+    <article class="report-summary-card">
+        <span>Total comprado</span>
+
+        <strong class="report-negative">
+            $ {{ total_compras|floatformat:0 }}
+        </strong>
+
+        <small>
+            {{ cantidad_compras }}
+            compra{{ cantidad_compras|pluralize }}
+        </small>
+    </article>
+
+    <article class="report-summary-card">
+        <span>Promedio por compra</span>
+
+        <strong>
+            $ {{ promedio_compra|floatformat:0 }}
+        </strong>
+    </article>
+
+    <article class="report-summary-card">
+        <span>Compras activas</span>
+
+        <strong class="report-positive">
+            {{ compras_activas }}
+        </strong>
+    </article>
+
+    <article class="report-summary-card">
+        <span>Compras inactivas</span>
+
+        <strong class="report-negative">
+            {{ compras_inactivas }}
+        </strong>
+    </article>
+
+</section>
+
+<section class="filter-card">
+
+    <form method="get" class="purchases-report-filter-grid">
+
+        <div class="filter-field">
+            <label for="q">Buscar</label>
+
+            <input
+                type="search"
+                id="q"
+                name="q"
+                class="form-control"
+                value="{{ consulta }}"
+                placeholder="Compra, factura, proveedor o concepto"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="proveedor">Proveedor</label>
+
+            <select
+                id="proveedor"
+                name="proveedor"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for proveedor in proveedores %}
+                    <option
+                        value="{{ proveedor.id }}"
+                        {% if proveedor_id == proveedor.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ proveedor.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="centro_costo">
+                Centro de costo
+            </label>
+
+            <select
+                id="centro_costo"
+                name="centro_costo"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for centro in centros_costo %}
+                    <option
+                        value="{{ centro.id }}"
+                        {% if centro_costo_id == centro.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ centro.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="flujo">Flujo de pago</label>
+
+            <select
+                id="flujo"
+                name="flujo"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for flujo in flujos %}
+                    <option
+                        value="{{ flujo.id }}"
+                        {% if flujo_id == flujo.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ flujo.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="cuenta">Cuenta de pago</label>
+
+            <select
+                id="cuenta"
+                name="cuenta"
+                class="form-select"
+            >
+                <option value="">Todas</option>
+
+                {% for cuenta in cuentas %}
+                    <option
+                        value="{{ cuenta.id }}"
+                        {% if cuenta_id == cuenta.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ cuenta }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="fecha_inicio">Desde</label>
+
+            <input
+                type="date"
+                id="fecha_inicio"
+                name="fecha_inicio"
+                class="form-control"
+                value="{{ fecha_inicio }}"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="fecha_fin">Hasta</label>
+
+            <input
+                type="date"
+                id="fecha_fin"
+                name="fecha_fin"
+                class="form-control"
+                value="{{ fecha_fin }}"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="estado">Estado</label>
+
+            <select
+                id="estado"
+                name="estado"
+                class="form-select"
+            >
+                <option
+                    value="todos"
+                    {% if estado == "todos" %}selected{% endif %}
+                >
+                    Todos
+                </option>
+
+                <option
+                    value="activos"
+                    {% if estado == "activos" %}selected{% endif %}
+                >
+                    Activos
+                </option>
+
+                <option
+                    value="inactivos"
+                    {% if estado == "inactivos" %}selected{% endif %}
+                >
+                    Inactivos
+                </option>
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button
+                type="submit"
+                class="btn-secondary-app"
+            >
+                Consultar
+            </button>
+
+            <a
+                href="{% url 'gestion:reporte_compras' %}"
+                class="btn-link-app"
+            >
+                Limpiar
+            </a>
+        </div>
+
+    </form>
+
+</section>
+
+<section class="purchases-report-layout">
+
+    <article class="table-card">
+
+        <div class="table-card-header">
+            <div>
+                <h3>Compras encontradas</h3>
+
+                <p>
+                    {{ cantidad_compras }}
+                    registro{{ cantidad_compras|pluralize }}
+                </p>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="app-table purchases-report-table">
+                <thead>
+                    <tr>
+                        <th>Compra</th>
+                        <th>Fecha</th>
+                        <th>Proveedor</th>
+                        <th>Factura</th>
+                        <th>Flujo</th>
+                        <th>Cuenta</th>
+                        <th>Conceptos</th>
+                        <th>Total</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for compra in pagina %}
+                        <tr>
+                            <td>
+                                <a
+                                    href="{% url 'gestion:compra_detalle' compra.id %}"
+                                    class="record-number"
+                                >
+                                    {{ compra.numero_compra }}
+                                </a>
+                            </td>
+
+                            <td>
+                                {{ compra.fecha|date:"d/m/Y" }}
+                            </td>
+
+                            <td>
+                                <div class="table-primary-text">
+                                    {{ compra.proveedor.nombre }}
+                                </div>
+                            </td>
+
+                            <td>
+                                {% if compra.numero_factura %}
+                                    {{ compra.numero_factura }}
+                                {% else %}
+                                    <span class="empty-value">
+                                        Sin factura
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if compra.flujo_pago %}
+                                    <span class="simple-badge">
+                                        {{ compra.flujo_pago.nombre }}
+                                    </span>
+                                {% else %}
+                                    <span class="empty-value">Sin flujo</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if compra.cuenta_pago %}
+                                    {{ compra.cuenta_pago }}
+                                {% else %}
+                                    <span class="empty-value">
+                                        Sin cuenta
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ compra.items.count }}
+                            </td>
+
+                            <td>
+                                <strong class="report-negative">
+                                    $ {{ compra.valor_total|floatformat:0 }}
+                                </strong>
+                            </td>
+
+                            <td>
+                                {% if compra.activo %}
+                                    <span class="status-badge status-active">
+                                        Activa
+                                    </span>
+                                {% else %}
+                                    <span class="status-badge status-inactive">
+                                        Inactiva
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                    {% empty %}
+                        <tr>
+                            <td colspan="9">
+                                <div class="table-empty-state">
+                                    <div class="empty-icon">🛒</div>
+
+                                    <h4>
+                                        No se encontraron compras
+                                    </h4>
+
+                                    <p>
+                                        Cambia los filtros para consultar
+                                        otros resultados.
+                                    </p>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        </div>
+
+        {% if pagina.paginator.num_pages > 1 %}
+            <div class="pagination-container">
+
+                <div class="pagination-summary">
+                    Página {{ pagina.number }}
+                    de {{ pagina.paginator.num_pages }}
+                </div>
+
+                <div class="pagination-actions">
+
+                    {% if pagina.has_previous %}
+                        <a
+                            href="?q={{ consulta|urlencode }}&proveedor={{ proveedor_id }}&centro_costo={{ centro_costo_id }}&flujo={{ flujo_id }}&cuenta={{ cuenta_id }}&fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}&estado={{ estado }}&page={{ pagina.previous_page_number }}"
+                            class="pagination-button"
+                        >
+                            Anterior
+                        </a>
+                    {% else %}
+                        <span class="pagination-button disabled">
+                            Anterior
+                        </span>
+                    {% endif %}
+
+                    {% if pagina.has_next %}
+                        <a
+                            href="?q={{ consulta|urlencode }}&proveedor={{ proveedor_id }}&centro_costo={{ centro_costo_id }}&flujo={{ flujo_id }}&cuenta={{ cuenta_id }}&fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}&estado={{ estado }}&page={{ pagina.next_page_number }}"
+                            class="pagination-button"
+                        >
+                            Siguiente
+                        </a>
+                    {% else %}
+                        <span class="pagination-button disabled">
+                            Siguiente
+                        </span>
+                    {% endif %}
+
+                </div>
+            </div>
+        {% endif %}
+
+    </article>
+
+</section>
+
+<section class="report-breakdown-grid">
+
+    <article class="dashboard-panel">
+
+        <div class="dashboard-panel-header">
+            <div>
+                <h3>Principales proveedores</h3>
+
+                <p>
+                    Proveedores con mayor valor comprado.
+                </p>
+            </div>
+        </div>
+
+        <div class="report-ranking-list">
+
+            {% for proveedor in resumen_proveedores %}
+                <div class="report-ranking-item">
+
+                    <div class="report-ranking-position">
+                        {{ forloop.counter }}
+                    </div>
+
+                    <div class="report-ranking-content">
+                        <strong>
+                            {{ proveedor.proveedor__nombre }}
+                        </strong>
+
+                        <span>
+                            {{ proveedor.cantidad }}
+                            compra{{ proveedor.cantidad|pluralize }}
+                        </span>
+                    </div>
+
+                    <strong class="report-negative">
+                        $ {{ proveedor.total|floatformat:0 }}
+                    </strong>
+
+                </div>
+
+            {% empty %}
+                <div class="dashboard-empty">
+                    <span>🚚</span>
+
+                    <strong>
+                        Sin información de proveedores
+                    </strong>
+                </div>
+            {% endfor %}
+
+        </div>
+
+    </article>
+
+    <article class="dashboard-panel">
+
+        <div class="dashboard-panel-header">
+            <div>
+                <h3>Compras por centro de costo</h3>
+
+                <p>
+                    Distribución de conceptos comprados.
+                </p>
+            </div>
+        </div>
+
+        <div class="report-ranking-list">
+
+            {% for centro in resumen_centros %}
+                <div class="report-ranking-item">
+
+                    <div
+                        class="report-cost-center-dot"
+                        style="background-color: {{ centro.centro_costo__color }};"
+                    ></div>
+
+                    <div class="report-ranking-content">
+                        <strong>
+                            {{ centro.centro_costo__nombre }}
+                        </strong>
+
+                        <span>
+                            {{ centro.cantidad_items }}
+                            concepto{{ centro.cantidad_items|pluralize }}
+                        </span>
+                    </div>
+
+                    <strong>
+                        $ {{ centro.total|floatformat:0 }}
+                    </strong>
+
+                </div>
+
+            {% empty %}
+                <div class="dashboard-empty">
+                    <span>🏷️</span>
+
+                    <strong>
+                        Sin información por centro
+                    </strong>
+                </div>
+            {% endfor %}
+
+        </div>
+
+    </article>
+
+</section>
+
+{% endblock %}

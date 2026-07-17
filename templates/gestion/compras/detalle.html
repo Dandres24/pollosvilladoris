@@ -1,0 +1,125 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">Detalle de compra</p>
+
+        <h2>{{ compra.numero_compra }}</h2>
+
+        <p class="subtitle">
+            Registrada el {{ compra.fecha|date:"d/m/Y" }}
+        </p>
+    </div>
+
+    <div class="module-actions">
+        <a
+            href="{% url 'gestion:compra_editar' compra.id %}"
+            class="btn-secondary-app"
+        >
+            Editar
+        </a>
+
+        <a
+            href="{% url 'gestion:compras_lista' %}"
+            class="btn-primary-app"
+        >
+            Volver
+        </a>
+    </div>
+</header>
+
+<section class="detail-grid">
+
+    <article class="detail-card">
+        <span>Proveedor</span>
+        <strong>{{ compra.proveedor.nombre }}</strong>
+    </article>
+
+    <article class="detail-card">
+        <span>Factura</span>
+        <strong>
+            {{ compra.numero_factura|default:"Sin factura" }}
+        </strong>
+    </article>
+
+    <article class="detail-card">
+        <span>Flujo de pago</span>
+        <strong>{{ compra.flujo_pago.nombre }}</strong>
+    </article>
+
+    <article class="detail-card">
+        <span>Total</span>
+        <strong>
+            $ {{ compra.valor_total|floatformat:0 }}
+        </strong>
+    </article>
+
+</section>
+
+<section class="table-card">
+
+    <div class="table-card-header">
+        <div>
+            <h3>Conceptos de la compra</h3>
+
+            <p>
+                {{ compra.items.count }}
+                concepto{{ compra.items.count|pluralize }}
+            </p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="app-table">
+            <thead>
+                <tr>
+                    <th>Concepto</th>
+                    <th>Centro de costo</th>
+                    <th>Unidad</th>
+                    <th>Cantidad</th>
+                    <th>Precio</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in compra.items.all %}
+                    <tr>
+                        <td>
+                            {{ item.descripcion_compra.nombre }}
+                        </td>
+
+                        <td>
+                            {{ item.centro_costo.nombre }}
+                        </td>
+
+                        <td>
+                            {{ item.unidad|default:"—" }}
+                        </td>
+
+                        <td>
+                            {{ item.cantidad|floatformat:3 }}
+                        </td>
+
+                        <td>
+                            $ {{ item.precio_unitario|floatformat:0 }}
+                        </td>
+
+                        <td>
+                            <strong>
+                                $ {{ item.valor_total|floatformat:0 }}
+                            </strong>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+
+</section>
+
+{% endblock %}

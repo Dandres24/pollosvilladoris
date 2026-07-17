@@ -1,0 +1,475 @@
+from django.urls import path
+
+from . import views
+
+
+app_name = "gestion"
+
+
+urlpatterns = [
+    # Autenticación
+    path(
+        "login/",
+        views.iniciar_sesion,
+        name="login",
+    ),
+    path(
+        "logout/",
+        views.cerrar_sesion,
+        name="logout",
+    ),
+
+    # Dashboard
+    path(
+        "",
+        views.dashboard,
+        name="dashboard",
+    ),
+
+    # Centros de costo
+    path(
+        "centros-de-costo/",
+        views.centros_costo_lista,
+        name="centros_costo_lista",
+    ),
+    path(
+        "centros-de-costo/nuevo/",
+        views.centro_costo_crear,
+        name="centro_costo_crear",
+    ),
+    path(
+        "centros-de-costo/<int:centro_id>/editar/",
+        views.centro_costo_editar,
+        name="centro_costo_editar",
+    ),
+    path(
+        "centros-de-costo/<int:centro_id>/cambiar-estado/",
+        views.centro_costo_cambiar_estado,
+        name="centro_costo_cambiar_estado",
+    ),
+
+        # Productos
+    path(
+        "productos/",
+        views.productos_lista,
+        name="productos_lista",
+    ),
+    path(
+        "productos/nuevo/",
+        views.producto_crear,
+        name="producto_crear",
+    ),
+    path(
+        "productos/<int:producto_id>/editar/",
+        views.producto_editar,
+        name="producto_editar",
+    ),
+    path(
+        "productos/<int:producto_id>/cambiar-estado/",
+        views.producto_cambiar_estado,
+        name="producto_cambiar_estado",
+    ),
+        # Vendedores
+    path(
+        "vendedores/",
+        views.vendedores_lista,
+        name="vendedores_lista",
+    ),
+    path(
+        "vendedores/nuevo/",
+        views.vendedor_crear,
+        name="vendedor_crear",
+    ),
+    path(
+        "vendedores/<int:vendedor_id>/editar/",
+        views.vendedor_editar,
+        name="vendedor_editar",
+    ),
+    path(
+        "vendedores/<int:vendedor_id>/cambiar-estado/",
+        views.vendedor_cambiar_estado,
+        name="vendedor_cambiar_estado",
+    ),
+        # Zonas
+    path(
+        "zonas/",
+        views.zonas_lista,
+        name="zonas_lista",
+    ),
+    path(
+        "zonas/nueva/",
+        views.zona_crear,
+        name="zona_crear",
+    ),
+    path(
+        "zonas/<int:zona_id>/editar/",
+        views.zona_editar,
+        name="zona_editar",
+    ),
+    path(
+        "zonas/<int:zona_id>/cambiar-estado/",
+        views.zona_cambiar_estado,
+        name="zona_cambiar_estado",
+    ),
+        # Clientes
+    path(
+        "clientes/",
+        views.clientes_lista,
+        name="clientes_lista",
+    ),
+    path(
+        "clientes/nuevo/",
+        views.cliente_crear,
+        name="cliente_crear",
+    ),
+    path(
+        "clientes/<int:cliente_id>/editar/",
+        views.cliente_editar,
+        name="cliente_editar",
+    ),
+    path(
+        "clientes/<int:cliente_id>/cambiar-estado/",
+        views.cliente_cambiar_estado,
+        name="cliente_cambiar_estado",
+    ),
+        # Cuentas de pago
+    path(
+        "cuentas-de-pago/",
+        views.cuentas_pago_lista,
+        name="cuentas_pago_lista",
+    ),
+    path(
+        "cuentas-de-pago/nueva/",
+        views.cuenta_pago_crear,
+        name="cuenta_pago_crear",
+    ),
+    path(
+        "cuentas-de-pago/<int:cuenta_id>/editar/",
+        views.cuenta_pago_editar,
+        name="cuenta_pago_editar",
+    ),
+    path(
+        "cuentas-de-pago/<int:cuenta_id>/cambiar-estado/",
+        views.cuenta_pago_cambiar_estado,
+        name="cuenta_pago_cambiar_estado",
+    ),
+        # Proveedores
+    path(
+        "proveedores/",
+        views.proveedores_lista,
+        name="proveedores_lista",
+    ),
+    path(
+        "proveedores/nuevo/",
+        views.proveedor_crear,
+        name="proveedor_crear",
+    ),
+    path(
+        "proveedores/<int:proveedor_id>/editar/",
+        views.proveedor_editar,
+        name="proveedor_editar",
+    ),
+    path(
+        "proveedores/<int:proveedor_id>/cambiar-estado/",
+        views.proveedor_cambiar_estado,
+        name="proveedor_cambiar_estado",
+    ),
+        # Flujos de pago
+    path(
+        "flujos-de-pago/",
+        views.flujos_pago_lista,
+        name="flujos_pago_lista",
+    ),
+    path(
+        "flujos-de-pago/nuevo/",
+        views.flujo_pago_crear,
+        name="flujo_pago_crear",
+    ),
+    path(
+        "flujos-de-pago/<int:flujo_id>/editar/",
+        views.flujo_pago_editar,
+        name="flujo_pago_editar",
+    ),
+    path(
+        "flujos-de-pago/<int:flujo_id>/cambiar-estado/",
+        views.flujo_pago_cambiar_estado,
+        name="flujo_pago_cambiar_estado",
+    ),
+        # Descripciones de compra
+    path(
+        "descripciones-de-compra/",
+        views.descripciones_compra_lista,
+        name="descripciones_compra_lista",
+    ),
+    path(
+        "descripciones-de-compra/nueva/",
+        views.descripcion_compra_crear,
+        name="descripcion_compra_crear",
+    ),
+    path(
+        "descripciones-de-compra/<int:descripcion_id>/editar/",
+        views.descripcion_compra_editar,
+        name="descripcion_compra_editar",
+    ),
+    path(
+        "descripciones-de-compra/<int:descripcion_id>/cambiar-estado/",
+        views.descripcion_compra_cambiar_estado,
+        name="descripcion_compra_cambiar_estado",
+    ),
+        # Compras
+    path(
+        "compras/",
+        views.compras_lista,
+        name="compras_lista",
+    ),
+    path(
+        "compras/nueva/",
+        views.compra_crear,
+        name="compra_crear",
+    ),
+    path(
+        "compras/<int:compra_id>/",
+        views.compra_detalle,
+        name="compra_detalle",
+    ),
+    path(
+        "compras/<int:compra_id>/editar/",
+        views.compra_editar,
+        name="compra_editar",
+    ),
+    path(
+        "compras/<int:compra_id>/cambiar-estado/",
+        views.compra_cambiar_estado,
+        name="compra_cambiar_estado",
+    ),
+    # Ventas
+    path(
+        "ventas/",
+        views.ventas_lista,
+        name="ventas_lista",
+    ),
+    path(
+        "ventas/nueva/",
+        views.venta_crear,
+        name="venta_crear",
+    ),
+    path(
+        "ventas/<int:venta_id>/",
+        views.venta_detalle,
+        name="venta_detalle",
+    ),
+    path(
+        "ventas/<int:venta_id>/editar/",
+        views.venta_editar,
+        name="venta_editar",
+    ),
+    path(
+        "ventas/<int:venta_id>/cambiar-estado/",
+        views.venta_cambiar_estado,
+        name="venta_cambiar_estado",
+    ),
+        # Cuentas por cobrar y abonos
+    path(
+        "cuentas-por-cobrar/",
+        views.cuentas_cobrar_lista,
+        name="cuentas_cobrar_lista",
+    ),
+    path(
+        "cuentas-por-cobrar/<int:venta_id>/",
+        views.cuenta_cobrar_detalle,
+        name="cuenta_cobrar_detalle",
+    ),
+    path(
+        "cuentas-por-cobrar/<int:venta_id>/nuevo-abono/",
+        views.abono_crear,
+        name="abono_crear",
+    ),
+    path(
+        "abonos/<int:abono_id>/editar/",
+        views.abono_editar,
+        name="abono_editar",
+    ),
+    path(
+        "abonos/<int:abono_id>/cambiar-estado/",
+        views.abono_cambiar_estado,
+        name="abono_cambiar_estado",
+    ),
+        # Movimientos de caja
+    path(
+        "movimientos-de-caja/",
+        views.movimientos_caja_lista,
+        name="movimientos_caja_lista",
+    ),
+    path(
+        "movimientos-de-caja/nuevo/",
+        views.movimiento_caja_crear,
+        name="movimiento_caja_crear",
+    ),
+    path(
+        "movimientos-de-caja/<int:movimiento_id>/",
+        views.movimiento_caja_detalle,
+        name="movimiento_caja_detalle",
+    ),
+    path(
+        "movimientos-de-caja/<int:movimiento_id>/editar/",
+        views.movimiento_caja_editar,
+        name="movimiento_caja_editar",
+    ),
+    path(
+        "movimientos-de-caja/<int:movimiento_id>/cambiar-estado/",
+        views.movimiento_caja_cambiar_estado,
+        name="movimiento_caja_cambiar_estado",
+    ),
+
+        # Reportes
+    path(
+        "reportes/ventas/",
+        views.reporte_ventas,
+        name="reporte_ventas",
+    ),
+    path(
+        "reportes/ventas/excel/",
+        views.reporte_ventas_excel,
+        name="reporte_ventas_excel",
+    ),
+        path(
+        "reportes/compras/",
+        views.reporte_compras,
+        name="reporte_compras",
+    ),
+    path(
+        "reportes/compras/excel/",
+        views.reporte_compras_excel,
+        name="reporte_compras_excel",
+    ),
+        path(
+        "reportes/caja/",
+        views.reporte_caja,
+        name="reporte_caja",
+    ),
+    path(
+        "reportes/caja/excel/",
+        views.reporte_caja_excel,
+        name="reporte_caja_excel",
+    ),
+        path(
+        "reportes/caja/",
+        views.reporte_caja,
+        name="reporte_caja",
+    ),
+    path(
+        "reportes/caja/excel/",
+        views.reporte_caja_excel,
+        name="reporte_caja_excel",
+    ),
+        path(
+        "reportes/cartera/",
+        views.reporte_cartera,
+        name="reporte_cartera",
+    ),
+    path(
+        "reportes/cartera/excel/",
+        views.reporte_cartera_excel,
+        name="reporte_cartera_excel",
+    ),
+    path(
+        "reportes/cartera/importar-abonos/",
+        views.importar_correcciones_abonos,
+        name="importar_correcciones_abonos",
+    ),
+    path(
+        "reportes/cartera/importar-abonos/confirmar/",
+        views.confirmar_correcciones_abonos,
+        name="confirmar_correcciones_abonos",
+    ),
+        path(
+        "reportes/productos-vendidos/",
+        views.reporte_productos_vendidos,
+        name="reporte_productos_vendidos",
+    ),
+    path(
+        "reportes/productos-vendidos/excel/",
+        views.reporte_productos_vendidos_excel,
+        name="reporte_productos_vendidos_excel",
+    ),
+        # Reportes
+    path(
+        "reportes/",
+        views.reportes_inicio,
+        name="reportes_inicio",
+    ),
+    path(
+        "reportes/ventas/",
+        views.reporte_ventas,
+        name="reporte_ventas",
+    ),
+    path(
+        "reportes/ventas/excel/",
+        views.reporte_ventas_excel,
+        name="reporte_ventas_excel",
+    ),
+        # Usuarios
+    path(
+        "usuarios/",
+        views.usuarios_lista,
+        name="usuarios_lista",
+    ),
+    path(
+        "usuarios/nuevo/",
+        views.usuario_crear,
+        name="usuario_crear",
+    ),
+    path(
+        "usuarios/<int:usuario_id>/editar/",
+        views.usuario_editar,
+        name="usuario_editar",
+    ),
+    path(
+        "usuarios/<int:usuario_id>/password/",
+        views.usuario_cambiar_password,
+        name="usuario_cambiar_password",
+    ),
+    path(
+        "usuarios/<int:usuario_id>/cambiar-estado/",
+        views.usuario_cambiar_estado,
+        name="usuario_cambiar_estado",
+    ),
+    path(
+    "acceso-denegado/",
+    views.acceso_denegado,
+    name="acceso_denegado",
+),
+
+# Auditoría
+path(
+    "auditoria/",
+    views.auditoria_lista,
+    name="auditoria_lista",
+),
+# Mi perfil
+path(
+    "mi-perfil/",
+    views.mi_perfil,
+    name="mi_perfil",
+),
+path(
+    "mi-perfil/editar/",
+    views.mi_perfil_editar,
+    name="mi_perfil_editar",
+),
+path(
+    "mi-perfil/cambiar-password/",
+    views.mi_perfil_cambiar_password,
+    name="mi_perfil_cambiar_password",
+),
+path(
+    "reportes/compras/importar/",
+    views.importar_correcciones_compras,
+    name="importar_correcciones_compras",
+),
+path(
+    "reportes/compras/importar/confirmar/",
+    views.confirmar_correcciones_compras,
+    name="confirmar_correcciones_compras",
+),
+]

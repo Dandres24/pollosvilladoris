@@ -1,0 +1,45 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<section class="access-denied-page">
+
+    <div class="access-denied-card">
+
+        <div class="access-denied-icon">
+            🔒
+        </div>
+
+        <p class="eyebrow">
+            Seguridad del sistema
+        </p>
+
+        <h2>Acceso denegado</h2>
+
+        <p>
+            Tu usuario no tiene autorización para
+            consultar esta sección o realizar esta acción.
+        </p>
+
+        <div class="access-denied-actions">
+            <a
+                href="{% url 'gestion:dashboard' %}"
+                class="btn-primary-app"
+            >
+                Volver al Dashboard
+            </a>
+
+            <button
+                type="button"
+                class="btn-secondary-app"
+                onclick="history.back();"
+            >
+                Regresar
+            </button>
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

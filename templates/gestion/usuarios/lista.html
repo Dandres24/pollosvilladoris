@@ -1,0 +1,276 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">Seguridad</p>
+
+        <h2>Usuarios</h2>
+
+        <p class="subtitle">
+            Administra las cuentas, roles y estados
+            de acceso al sistema.
+        </p>
+    </div>
+
+    <div class="module-actions">
+        <a
+            href="{% url 'gestion:usuario_crear' %}"
+            class="btn-primary-app"
+        >
+            ＋ Nuevo usuario
+        </a>
+    </div>
+</header>
+
+<section class="filter-card">
+
+    <form method="get" class="users-filter-grid">
+
+        <div class="filter-field">
+            <label for="q">Buscar</label>
+
+            <input
+                type="search"
+                id="q"
+                name="q"
+                class="form-control"
+                value="{{ consulta }}"
+                placeholder="Nombre, usuario o correo"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="rol">Rol</label>
+
+            <select
+                id="rol"
+                name="rol"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for rol in roles %}
+                    <option
+                        value="{{ rol.id }}"
+                        {% if rol_id == rol.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ rol.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="estado">Estado</label>
+
+            <select
+                id="estado"
+                name="estado"
+                class="form-select"
+            >
+                <option
+                    value="todos"
+                    {% if estado == "todos" %}selected{% endif %}
+                >
+                    Todos
+                </option>
+
+                <option
+                    value="activos"
+                    {% if estado == "activos" %}selected{% endif %}
+                >
+                    Activos
+                </option>
+
+                <option
+                    value="inactivos"
+                    {% if estado == "inactivos" %}selected{% endif %}
+                >
+                    Inactivos
+                </option>
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button
+                type="submit"
+                class="btn-secondary-app"
+            >
+                Buscar
+            </button>
+
+            <a
+                href="{% url 'gestion:usuarios_lista' %}"
+                class="btn-link-app"
+            >
+                Limpiar
+            </a>
+        </div>
+
+    </form>
+
+</section>
+
+<section class="table-card">
+
+    <div class="table-card-header">
+        <div>
+            <h3>Usuarios registrados</h3>
+
+            <p>
+                {{ total_usuarios }}
+                usuario{{ total_usuarios|pluralize }}
+            </p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="app-table users-table">
+            <thead>
+                <tr>
+                    <th>Usuario</th>
+                    <th>Nombre</th>
+                    <th>Correo</th>
+                    <th>Rol</th>
+                    <th>Último acceso</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for usuario in pagina %}
+                    <tr>
+                        <td>
+                            <strong>
+                                {{ usuario.username }}
+                            </strong>
+
+                            {% if usuario.is_superuser %}
+                                <div class="table-secondary-text">
+                                    Superusuario
+                                </div>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {{ usuario.get_full_name|default:"Sin nombre" }}
+                        </td>
+
+                        <td>
+                            {{ usuario.email|default:"Sin correo" }}
+                        </td>
+
+                        <td>
+                            {% if usuario.is_superuser %}
+                                <span class="user-role-badge role-admin">
+                                    Administrador
+                                </span>
+                            {% else %}
+                                {% for grupo in usuario.groups.all %}
+                                    <span class="user-role-badge">
+                                        {{ grupo.name }}
+                                    </span>
+                                {% empty %}
+                                    <span class="empty-value">
+                                        Sin rol
+                                    </span>
+                                {% endfor %}
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if usuario.last_login %}
+                                {{ usuario.last_login|date:"d/m/Y H:i" }}
+                            {% else %}
+                                <span class="empty-value">
+                                    Nunca
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if usuario.is_active %}
+                                <span class="status-badge status-active">
+                                    Activo
+                                </span>
+                            {% else %}
+                                <span class="status-badge status-inactive">
+                                    Inactivo
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <div class="table-actions">
+
+                                <a
+                                    href="{% url 'gestion:usuario_editar' usuario.id %}"
+                                    class="btn-table"
+                                >
+                                    Editar
+                                </a>
+
+                                <a
+                                    href="{% url 'gestion:usuario_cambiar_password' usuario.id %}"
+                                    class="btn-table"
+                                >
+                                    Contraseña
+                                </a>
+
+                                {% if not usuario.is_superuser and usuario.id != request.user.id %}
+                                    <form
+                                        method="post"
+                                        action="{% url 'gestion:usuario_cambiar_estado' usuario.id %}"
+                                        class="d-inline"
+                                        onsubmit="return confirm(
+                                            '¿Deseas cambiar el estado de este usuario?'
+                                        );"
+                                    >
+                                        {% csrf_token %}
+
+                                        <button
+                                            type="submit"
+                                            class="btn-table-link {% if usuario.is_active %}danger{% else %}success{% endif %}"
+                                        >
+                                            {% if usuario.is_active %}
+                                                Inactivar
+                                            {% else %}
+                                                Activar
+                                            {% endif %}
+                                        </button>
+                                    </form>
+                                {% endif %}
+
+                            </div>
+                        </td>
+                    </tr>
+
+                {% empty %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="table-empty-state">
+                                <div class="empty-icon">
+                                    👥
+                                </div>
+
+                                <h4>
+                                    No se encontraron usuarios
+                                </h4>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+
+</section>
+
+{% endblock %}

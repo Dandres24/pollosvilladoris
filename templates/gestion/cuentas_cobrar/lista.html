@@ -1,0 +1,384 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">Cartera</p>
+
+        <h2>Cuentas por cobrar</h2>
+
+        <p class="subtitle">
+            Consulta las ventas a crédito,
+            los abonos recibidos y los saldos pendientes.
+        </p>
+    </div>
+</header>
+
+<section class="portfolio-summary">
+
+    <article class="portfolio-summary-card">
+        <span>Total vendido a crédito</span>
+
+        <strong>
+            $ {{ total_credito|floatformat:0 }}
+        </strong>
+    </article>
+
+    <article class="portfolio-summary-card">
+        <span>Total abonado</span>
+
+        <strong class="summary-paid">
+            $ {{ total_abonado|floatformat:0 }}
+        </strong>
+    </article>
+
+    <article class="portfolio-summary-card">
+        <span>Saldo pendiente</span>
+
+        <strong class="summary-pending">
+            $ {{ total_pendiente|floatformat:0 }}
+        </strong>
+    </article>
+
+</section>
+
+<section class="filter-card">
+
+    <form method="get" class="receivable-filter-grid">
+
+        <div class="filter-field">
+            <label for="q">Buscar</label>
+
+            <input
+                type="search"
+                id="q"
+                name="q"
+                class="form-control"
+                value="{{ consulta }}"
+                placeholder="Venta, cliente o teléfono"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="cliente">Cliente</label>
+
+            <select
+                id="cliente"
+                name="cliente"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for cliente in clientes %}
+                    <option
+                        value="{{ cliente.id }}"
+                        {% if cliente_id == cliente.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ cliente.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="vendedor">Vendedor</label>
+
+            <select
+                id="vendedor"
+                name="vendedor"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for vendedor in vendedores %}
+                    <option
+                        value="{{ vendedor.id }}"
+                        {% if vendedor_id == vendedor.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ vendedor.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="estado_cartera">
+                Estado
+            </label>
+
+            <select
+                id="estado_cartera"
+                name="estado_cartera"
+                class="form-select"
+            >
+                <option
+                    value="todos"
+                    {% if estado_cartera == "todos" %}selected{% endif %}
+                >
+                    Todos
+                </option>
+
+                <option
+                    value="pendientes"
+                    {% if estado_cartera == "pendientes" %}selected{% endif %}
+                >
+                    Con saldo pendiente
+                </option>
+
+                <option
+                    value="sin_abonos"
+                    {% if estado_cartera == "sin_abonos" %}selected{% endif %}
+                >
+                    Sin abonos
+                </option>
+
+                <option
+                    value="parciales"
+                    {% if estado_cartera == "parciales" %}selected{% endif %}
+                >
+                    Abono parcial
+                </option>
+
+                <option
+                    value="pagadas"
+                    {% if estado_cartera == "pagadas" %}selected{% endif %}
+                >
+                    Pagadas
+                </option>
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="fecha_inicio">Desde</label>
+
+            <input
+                type="date"
+                id="fecha_inicio"
+                name="fecha_inicio"
+                class="form-control"
+                value="{{ fecha_inicio }}"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="fecha_fin">Hasta</label>
+
+            <input
+                type="date"
+                id="fecha_fin"
+                name="fecha_fin"
+                class="form-control"
+                value="{{ fecha_fin }}"
+            >
+        </div>
+
+        <div class="filter-actions">
+            <button
+                type="submit"
+                class="btn-secondary-app"
+            >
+                Buscar
+            </button>
+
+            <a
+                href="{% url 'gestion:cuentas_cobrar_lista' %}"
+                class="btn-link-app"
+            >
+                Limpiar
+            </a>
+        </div>
+
+    </form>
+
+</section>
+
+<section class="table-card">
+
+    <div class="table-card-header">
+        <div>
+            <h3>Ventas a crédito</h3>
+
+            <p>
+                {{ total_registros }}
+                registro{{ total_registros|pluralize }}
+            </p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="app-table receivables-table">
+            <thead>
+                <tr>
+                    <th>Venta</th>
+                    <th>Fecha</th>
+                    <th>Cliente</th>
+                    <th>Vendedor</th>
+                    <th>Total</th>
+                    <th>Abonado</th>
+                    <th>Saldo</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for venta in pagina %}
+                    <tr>
+                        <td>
+                            <a
+                                href="{% url 'gestion:cuenta_cobrar_detalle' venta.id %}"
+                                class="record-number"
+                            >
+                                {{ venta.numero_venta }}
+                            </a>
+                        </td>
+
+                        <td>
+                            {{ venta.fecha|date:"d/m/Y" }}
+                        </td>
+
+                        <td>
+                            <div class="table-primary-text">
+                                {{ venta.cliente.nombre }}
+                            </div>
+
+                            <div class="table-secondary-text">
+                                {{ venta.cliente.telefono|default:"Sin teléfono" }}
+                            </div>
+                        </td>
+
+                        <td>
+                            {{ venta.vendedor.nombre }}
+                        </td>
+
+                        <td>
+                            <strong>
+                                $ {{ venta.valor_total|floatformat:0 }}
+                            </strong>
+                        </td>
+
+                        <td>
+                            <span class="paid-value">
+                                $ {{ venta.total_abonado_db|floatformat:0 }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <strong class="pending-value">
+                                $ {{ venta.saldo_pendiente|floatformat:0 }}
+                            </strong>
+                        </td>
+
+                        <td>
+                            {% if venta.estado_cartera == "PAGADA" %}
+                                <span class="status-badge status-active">
+                                    Pagada
+                                </span>
+
+                            {% elif venta.estado_cartera == "PARCIAL" %}
+                                <span class="portfolio-status status-partial">
+                                    Parcial
+                                </span>
+
+                            {% else %}
+                                <span class="portfolio-status status-pending">
+                                    Pendiente
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <div class="table-actions">
+
+                                <a
+                                    href="{% url 'gestion:cuenta_cobrar_detalle' venta.id %}"
+                                    class="btn-table"
+                                >
+                                    Ver
+                                </a>
+
+                                {% if venta.saldo_pendiente > 0 %}
+                                    <a
+                                        href="{% url 'gestion:abono_crear' venta.id %}"
+                                        class="btn-table btn-payment"
+                                    >
+                                        Abonar
+                                    </a>
+                                {% endif %}
+
+                            </div>
+                        </td>
+                    </tr>
+
+                {% empty %}
+                    <tr>
+                        <td colspan="9">
+                            <div class="table-empty-state">
+                                <div class="empty-icon">💳</div>
+
+                                <h4>
+                                    No se encontraron cuentas por cobrar
+                                </h4>
+
+                                <p>
+                                    Las ventas a crédito aparecerán
+                                    automáticamente en este módulo.
+                                </p>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+
+    {% if pagina.paginator.num_pages > 1 %}
+        <div class="pagination-container">
+
+            <div class="pagination-summary">
+                Página {{ pagina.number }}
+                de {{ pagina.paginator.num_pages }}
+            </div>
+
+            <div class="pagination-actions">
+
+                {% if pagina.has_previous %}
+                    <a
+                        href="?q={{ consulta|urlencode }}&cliente={{ cliente_id }}&vendedor={{ vendedor_id }}&estado_cartera={{ estado_cartera }}&fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}&page={{ pagina.previous_page_number }}"
+                        class="pagination-button"
+                    >
+                        Anterior
+                    </a>
+                {% else %}
+                    <span class="pagination-button disabled">
+                        Anterior
+                    </span>
+                {% endif %}
+
+                {% if pagina.has_next %}
+                    <a
+                        href="?q={{ consulta|urlencode }}&cliente={{ cliente_id }}&vendedor={{ vendedor_id }}&estado_cartera={{ estado_cartera }}&fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}&page={{ pagina.next_page_number }}"
+                        class="pagination-button"
+                    >
+                        Siguiente
+                    </a>
+                {% else %}
+                    <span class="pagination-button disabled">
+                        Siguiente
+                    </span>
+                {% endif %}
+
+            </div>
+        </div>
+    {% endif %}
+
+</section>
+
+{% endblock %}

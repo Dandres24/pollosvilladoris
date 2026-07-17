@@ -1,0 +1,183 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">Usuarios</p>
+
+        <h2>
+            {% if es_edicion %}
+                Editar usuario
+            {% else %}
+                Nuevo usuario
+            {% endif %}
+        </h2>
+
+        <p class="subtitle">
+            Configura los datos personales,
+            credenciales y rol de acceso.
+        </p>
+    </div>
+
+    <div class="module-actions">
+        <a
+            href="{% url 'gestion:usuarios_lista' %}"
+            class="btn-secondary-app"
+        >
+            Volver
+        </a>
+    </div>
+</header>
+
+<section class="form-card">
+
+    <form method="post">
+        {% csrf_token %}
+
+        {% if formulario.non_field_errors %}
+            <div class="alert alert-danger">
+                {{ formulario.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="form-section-heading">
+            <h3>Información personal</h3>
+        </div>
+
+        <div class="form-grid">
+
+            <div class="form-field">
+                <label for="{{ formulario.first_name.id_for_label }}">
+                    Nombres
+                </label>
+
+                {{ formulario.first_name }}
+
+                {% for error in formulario.first_name.errors %}
+                    <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="form-field">
+                <label for="{{ formulario.last_name.id_for_label }}">
+                    Apellidos
+                </label>
+
+                {{ formulario.last_name }}
+
+                {% for error in formulario.last_name.errors %}
+                    <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="form-field form-field-full">
+                <label for="{{ formulario.email.id_for_label }}">
+                    Correo electrónico
+                </label>
+
+                {{ formulario.email }}
+
+                {% for error in formulario.email.errors %}
+                    <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+        </div>
+
+        <div class="form-section-heading form-section-divider">
+            <h3>Acceso al sistema</h3>
+        </div>
+
+        <div class="form-grid">
+
+            <div class="form-field">
+                <label for="{{ formulario.username.id_for_label }}">
+                    Nombre de usuario
+                </label>
+
+                {{ formulario.username }}
+
+                {% for error in formulario.username.errors %}
+                    <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="form-field">
+                <label for="{{ formulario.rol.id_for_label }}">
+                    Rol
+                </label>
+
+                {{ formulario.rol }}
+
+                {% for error in formulario.rol.errors %}
+                    <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            {% if not es_edicion %}
+                <div class="form-field">
+                    <label for="{{ formulario.password1.id_for_label }}">
+                        Contraseña
+                    </label>
+
+                    {{ formulario.password1 }}
+
+                    {% for error in formulario.password1.errors %}
+                        <div class="field-error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="form-field">
+                    <label for="{{ formulario.password2.id_for_label }}">
+                        Confirmar contraseña
+                    </label>
+
+                    {{ formulario.password2 }}
+
+                    {% for error in formulario.password2.errors %}
+                        <div class="field-error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+        </div>
+
+        <div class="form-section-heading form-section-divider">
+            <h3>Estado</h3>
+        </div>
+
+        <label class="setting-card">
+            <div>
+                <strong>Usuario activo</strong>
+
+                <p>
+                    Los usuarios inactivos no pueden
+                    iniciar sesión en el sistema.
+                </p>
+            </div>
+
+            {{ formulario.is_active }}
+        </label>
+
+        <div class="form-footer">
+            <a
+                href="{% url 'gestion:usuarios_lista' %}"
+                class="btn-link-app"
+            >
+                Cancelar
+            </a>
+
+            <button
+                type="submit"
+                class="btn-primary-app"
+            >
+                Guardar usuario
+            </button>
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}

@@ -1,0 +1,318 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header reports-home-header">
+    <div>
+        <p class="eyebrow">Análisis y resultados</p>
+
+        <h2>Centro de reportes</h2>
+
+        <p class="subtitle">
+            Consulta información comercial y financiera
+            actualizada hasta el {{ hoy|date:"d/m/Y" }}.
+        </p>
+    </div>
+</header>
+
+<section class="reports-overview-grid">
+
+    <article class="reports-overview-card">
+        <span>Ventas del mes</span>
+
+        <strong class="report-positive">
+            $ {{ ventas_mes|floatformat:0 }}
+        </strong>
+
+        <small>
+            {{ cantidad_ventas_mes }}
+            venta{{ cantidad_ventas_mes|pluralize }}
+        </small>
+    </article>
+
+    <article class="reports-overview-card">
+        <span>Compras del mes</span>
+
+        <strong class="report-negative">
+            $ {{ compras_mes|floatformat:0 }}
+        </strong>
+
+        <small>
+            {{ cantidad_compras_mes }}
+            compra{{ cantidad_compras_mes|pluralize }}
+        </small>
+    </article>
+
+    <article class="reports-overview-card">
+        <span>Saldo de caja del mes</span>
+
+        <strong
+            class="{% if saldo_caja_mes >= 0 %}report-positive{% else %}report-negative{% endif %}"
+        >
+            $ {{ saldo_caja_mes|floatformat:0 }}
+        </strong>
+
+        <small>
+            Ingresos menos egresos
+        </small>
+    </article>
+
+    <article class="reports-overview-card">
+        <span>Cartera pendiente</span>
+
+        <strong class="report-negative">
+            $ {{ cartera_pendiente|floatformat:0 }}
+        </strong>
+
+        <small>
+            {{ cuentas_pendientes }}
+            cuenta{{ cuentas_pendientes|pluralize }}
+            pendiente{{ cuentas_pendientes|pluralize }}
+        </small>
+    </article>
+
+</section>
+
+<section class="reports-catalog-grid">
+
+    <a
+        href="{% url 'gestion:reporte_ventas' %}"
+        class="report-access-card"
+    >
+        <div class="report-access-icon">
+            🧾
+        </div>
+
+        <div class="report-access-content">
+            <span>Reporte comercial</span>
+
+            <h3>Ventas</h3>
+
+            <p>
+                Consulta ventas de contado y crédito,
+                clientes, vendedores, zonas, abonos
+                y saldos pendientes.
+            </p>
+        </div>
+
+        <div class="report-access-footer">
+            <strong>
+                $ {{ ventas_mes|floatformat:0 }}
+            </strong>
+
+            <span>Ver reporte →</span>
+        </div>
+    </a>
+
+    <a
+        href="{% url 'gestion:reporte_compras' %}"
+        class="report-access-card"
+    >
+        <div class="report-access-icon">
+            🛒
+        </div>
+
+        <div class="report-access-content">
+            <span>Reporte de abastecimiento</span>
+
+            <h3>Compras</h3>
+
+            <p>
+                Analiza proveedores, facturas,
+                conceptos comprados y centros
+                de costo.
+            </p>
+        </div>
+
+        <div class="report-access-footer">
+            <strong>
+                $ {{ compras_mes|floatformat:0 }}
+            </strong>
+
+            <span>Ver reporte →</span>
+        </div>
+    </a>
+
+    <a
+        href="{% url 'gestion:reporte_caja' %}"
+        class="report-access-card"
+    >
+        <div class="report-access-icon">
+            💵
+        </div>
+
+        <div class="report-access-content">
+            <span>Reporte financiero</span>
+
+            <h3>Caja</h3>
+
+            <p>
+                Revisa ingresos, egresos,
+                movimientos automáticos, flujos
+                y cuentas de pago.
+            </p>
+        </div>
+
+        <div class="report-access-footer">
+            <strong
+                class="{% if saldo_caja_mes >= 0 %}report-positive{% else %}report-negative{% endif %}"
+            >
+                $ {{ saldo_caja_mes|floatformat:0 }}
+            </strong>
+
+            <span>Ver reporte →</span>
+        </div>
+    </a>
+
+    <a
+        href="{% url 'gestion:reporte_cartera' %}"
+        class="report-access-card"
+    >
+        <div class="report-access-icon">
+            💳
+        </div>
+
+        <div class="report-access-content">
+            <span>Reporte de cobranza</span>
+
+            <h3>Cartera</h3>
+
+            <p>
+                Consulta cuentas sin abonos,
+                pagos parciales, ventas pagadas
+                y saldos por cliente.
+            </p>
+        </div>
+
+        <div class="report-access-footer">
+            <strong class="report-negative">
+                $ {{ cartera_pendiente|floatformat:0 }}
+            </strong>
+
+            <span>Ver reporte →</span>
+        </div>
+    </a>
+
+    <a
+        href="{% url 'gestion:reporte_productos_vendidos' %}"
+        class="report-access-card"
+    >
+        <div class="report-access-icon">
+            📦
+        </div>
+
+        <div class="report-access-content">
+            <span>Reporte de productos</span>
+
+            <h3>Productos vendidos</h3>
+
+            <p>
+                Identifica productos destacados,
+                cantidades, centros de costo,
+                vendedores y zonas.
+            </p>
+        </div>
+
+        <div class="report-access-footer">
+            <strong>
+                $ {{ valor_productos_vendidos|floatformat:0 }}
+            </strong>
+
+            <span>Ver reporte →</span>
+        </div>
+    </a>
+
+</section>
+
+<section class="reports-month-summary">
+
+    <article class="dashboard-panel">
+
+        <div class="dashboard-panel-header">
+            <div>
+                <h3>Resumen financiero del mes</h3>
+
+                <p>
+                    Desde el {{ inicio_mes|date:"d/m/Y" }}
+                    hasta el {{ hoy|date:"d/m/Y" }}.
+                </p>
+            </div>
+        </div>
+
+        <div class="reports-financial-list">
+
+            <div>
+                <span>Ingresos registrados</span>
+
+                <strong class="report-positive">
+                    $ {{ ingresos_mes|floatformat:0 }}
+                </strong>
+            </div>
+
+            <div>
+                <span>Egresos registrados</span>
+
+                <strong class="report-negative">
+                    $ {{ egresos_mes|floatformat:0 }}
+                </strong>
+            </div>
+
+            <div>
+                <span>Resultado de caja</span>
+
+                <strong
+                    class="{% if saldo_caja_mes >= 0 %}report-positive{% else %}report-negative{% endif %}"
+                >
+                    $ {{ saldo_caja_mes|floatformat:0 }}
+                </strong>
+            </div>
+
+        </div>
+
+    </article>
+
+    <article class="dashboard-panel">
+
+        <div class="dashboard-panel-header">
+            <div>
+                <h3>Actividad de productos</h3>
+
+                <p>
+                    Información consolidada del mes actual.
+                </p>
+            </div>
+        </div>
+
+        <div class="reports-financial-list">
+
+            <div>
+                <span>Productos diferentes</span>
+
+                <strong>
+                    {{ productos_diferentes }}
+                </strong>
+            </div>
+
+            <div>
+                <span>Cantidad vendida</span>
+
+                <strong>
+                    {{ unidades_vendidas|floatformat:3 }}
+                </strong>
+            </div>
+
+            <div>
+                <span>Valor vendido</span>
+
+                <strong class="report-positive">
+                    $ {{ valor_productos_vendidos|floatformat:0 }}
+                </strong>
+            </div>
+
+        </div>
+
+    </article>
+
+</section>
+
+{% endblock %}

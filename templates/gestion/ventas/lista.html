@@ -1,0 +1,364 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">Operaciones</p>
+        <h2>Ventas</h2>
+
+        <p class="subtitle">
+            Registra y consulta las ventas de contado
+            y crédito realizadas a los clientes.
+        </p>
+    </div>
+
+    <div class="module-actions">
+        {% if perms.gestion.add_venta %}
+        <a
+            href="{% url 'gestion:venta_crear' %}"
+            class="btn-primary-app"
+        >
+            <span>＋</span>
+            Nueva venta
+        </a>
+        {% endif %}
+    </div>
+</header>
+
+<section class="filter-card">
+    <form method="get" class="sales-filter-grid">
+
+        <div class="filter-field">
+            <label for="q">Buscar</label>
+
+            <input
+                type="search"
+                id="q"
+                name="q"
+                class="form-control"
+                value="{{ consulta }}"
+                placeholder="Número, cliente o vendedor"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="cliente">Cliente</label>
+
+            <select
+                id="cliente"
+                name="cliente"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for cliente in clientes %}
+                    <option
+                        value="{{ cliente.id }}"
+                        {% if cliente_id == cliente.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ cliente.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="vendedor">Vendedor</label>
+
+            <select
+                id="vendedor"
+                name="vendedor"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for vendedor in vendedores %}
+                    <option
+                        value="{{ vendedor.id }}"
+                        {% if vendedor_id == vendedor.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ vendedor.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="tipo">Tipo</label>
+
+            <select
+                id="tipo"
+                name="tipo"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for valor, etiqueta in tipos_venta %}
+                    <option
+                        value="{{ valor }}"
+                        {% if tipo == valor %}selected{% endif %}
+                    >
+                        {{ etiqueta }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="fecha_inicio">Desde</label>
+
+            <input
+                type="date"
+                id="fecha_inicio"
+                name="fecha_inicio"
+                class="form-control"
+                value="{{ fecha_inicio }}"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="fecha_fin">Hasta</label>
+
+            <input
+                type="date"
+                id="fecha_fin"
+                name="fecha_fin"
+                class="form-control"
+                value="{{ fecha_fin }}"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="estado">Estado</label>
+
+            <select
+                id="estado"
+                name="estado"
+                class="form-select"
+            >
+                <option
+                    value="todos"
+                    {% if estado == "todos" %}selected{% endif %}
+                >
+                    Todos
+                </option>
+
+                <option
+                    value="activos"
+                    {% if estado == "activos" %}selected{% endif %}
+                >
+                    Activos
+                </option>
+
+                <option
+                    value="inactivos"
+                    {% if estado == "inactivos" %}selected{% endif %}
+                >
+                    Inactivos
+                </option>
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button
+                type="submit"
+                class="btn-secondary-app"
+            >
+                Buscar
+            </button>
+
+            <a
+                href="{% url 'gestion:ventas_lista' %}"
+                class="btn-link-app"
+            >
+                Limpiar
+            </a>
+        </div>
+
+    </form>
+</section>
+
+<section class="table-card">
+
+    <div class="table-card-header">
+        <div>
+            <h3>Ventas registradas</h3>
+
+            <p>
+                {{ total_registros }}
+                registro{{ total_registros|pluralize }}
+            </p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="app-table ventas-table">
+            <thead>
+                <tr>
+                    <th>Número</th>
+                    <th>Fecha</th>
+                    <th>Cliente</th>
+                    <th>Vendedor</th>
+                    <th>Zona</th>
+                    <th>Tipo</th>
+                    <th>Total</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for venta in pagina %}
+                    <tr>
+                        <td>
+                            <a
+                                href="{% url 'gestion:venta_detalle' venta.id %}"
+                                class="record-number"
+                            >
+                                {{ venta.numero_venta }}
+                            </a>
+                        </td>
+
+                        <td>
+                            {{ venta.fecha|date:"d/m/Y" }}
+                        </td>
+
+                        <td>
+                            <div class="table-primary-text">
+                                {{ venta.cliente.nombre }}
+                            </div>
+                        </td>
+
+                        <td>
+                            {{ venta.vendedor.nombre }}
+                        </td>
+
+                        <td>
+                            <span class="simple-badge">
+                                {{ venta.zona.nombre }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {% if venta.tipo == "CREDITO" %}
+                                <span class="sale-type sale-credit">
+                                    Crédito
+                                </span>
+                            {% else %}
+                                <span class="sale-type sale-cash">
+                                    Contado
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <strong class="money-value">
+                                $ {{ venta.valor_total|floatformat:0 }}
+                            </strong>
+                        </td>
+
+                        <td>
+                            {% if venta.activo %}
+                                <span class="status-badge status-active">
+                                    Activa
+                                </span>
+                            {% else %}
+                                <span class="status-badge status-inactive">
+                                    Inactiva
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <div class="table-actions">
+
+                                <a
+                                    href="{% url 'gestion:venta_detalle' venta.id %}"
+                                    class="btn-table"
+                                >
+                                    Ver
+                                </a>
+
+                                <a
+                                    href="{% url 'gestion:venta_detalle' venta.id %}"
+                                    class="btn-table"
+                                >
+                                    Ver
+                                </a>
+
+                                {% if perms.gestion.change_venta %}
+                                <a
+                                    href="{% url 'gestion:venta_editar' venta.id %}"
+                                    class="btn-table"
+                                >
+                                    Editar
+                                </a>
+                                {% endif %}
+
+                                <form
+                                    method="post"
+                                    action="{% url 'gestion:venta_cambiar_estado' venta.id %}"
+                                    class="d-inline"
+                                    onsubmit="return confirm(
+                                        '¿Deseas cambiar el estado de esta venta?'
+                                    );"
+                                >
+                                    {% csrf_token %}
+
+                                    <input
+                                        type="hidden"
+                                        name="next"
+                                        value="{{ request.get_full_path }}"
+                                    >
+
+                                    <button
+                                        type="submit"
+                                        class="btn-table-link {% if venta.activo %}danger{% else %}success{% endif %}"
+                                    >
+                                        {% if venta.activo %}
+                                            Inactivar
+                                        {% else %}
+                                            Activar
+                                        {% endif %}
+                                    </button>
+                                </form>
+
+                            </div>
+                        </td>
+                    </tr>
+
+                {% empty %}
+                    <tr>
+                        <td colspan="9">
+                            <div class="table-empty-state">
+                                <div class="empty-icon">🧾</div>
+
+                                <h4>No hay ventas registradas</h4>
+
+                                <p>
+                                    Registra la primera venta con
+                                    sus productos y valores.
+                                </p>
+
+                                <a
+                                    href="{% url 'gestion:venta_crear' %}"
+                                    class="btn-primary-app"
+                                >
+                                    Crear venta
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</section>
+
+{% endblock %}

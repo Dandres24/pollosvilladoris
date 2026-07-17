@@ -1,0 +1,144 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">Detalle de venta</p>
+
+        <h2>{{ venta.numero_venta }}</h2>
+
+        <p class="subtitle">
+            Registrada el {{ venta.fecha|date:"d/m/Y" }}
+        </p>
+    </div>
+
+    <div class="module-actions">
+        <a
+            href="{% url 'gestion:venta_editar' venta.id %}"
+            class="btn-secondary-app"
+        >
+            Editar
+        </a>
+
+        <a
+            href="{% url 'gestion:ventas_lista' %}"
+            class="btn-primary-app"
+        >
+            Volver
+        </a>
+    </div>
+</header>
+
+<section class="detail-grid sale-detail-grid">
+
+    <article class="detail-card">
+        <span>Cliente</span>
+        <strong>{{ venta.cliente.nombre }}</strong>
+    </article>
+
+    <article class="detail-card">
+        <span>Vendedor</span>
+        <strong>{{ venta.vendedor.nombre }}</strong>
+    </article>
+
+    <article class="detail-card">
+        <span>Zona</span>
+        <strong>{{ venta.zona.nombre }}</strong>
+    </article>
+
+    <article class="detail-card">
+        <span>Tipo</span>
+        <strong>{{ venta.get_tipo_display }}</strong>
+    </article>
+
+    <article class="detail-card">
+        <span>Flujo de pago</span>
+        <strong>
+            {% if venta.flujo_pago %}
+                {{ venta.flujo_pago.nombre }}
+            {% else %}
+                No aplica
+            {% endif %}
+        </strong>
+    </article>
+
+    <article class="detail-card">
+        <span>Total</span>
+        <strong>
+            $ {{ venta.valor_total|floatformat:0 }}
+        </strong>
+    </article>
+
+</section>
+
+<section class="table-card">
+
+    <div class="table-card-header">
+        <div>
+            <h3>Productos de la venta</h3>
+
+            <p>
+                {{ venta.items.count }}
+                producto{{ venta.items.count|pluralize }}
+            </p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="app-table">
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Centro de costo</th>
+                    <th>Cantidad</th>
+                    <th>Precio unitario</th>
+                    <th>Total</th>
+                    <th>Observación</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in venta.items.all %}
+                    <tr>
+                        <td>
+                            {{ item.producto.nombre }}
+                        </td>
+
+                        <td>
+                            <div class="cost-center-cell">
+                                <span
+                                    class="color-dot"
+                                    style="background-color: {{ item.centro_costo.color }};"
+                                ></span>
+
+                                {{ item.centro_costo.nombre }}
+                            </div>
+                        </td>
+
+                        <td>
+                            {{ item.cantidad|floatformat:3 }}
+                        </td>
+
+                        <td>
+                            $ {{ item.precio_unitario|floatformat:0 }}
+                        </td>
+
+                        <td>
+                            <strong>
+                                $ {{ item.valor_total|floatformat:0 }}
+                            </strong>
+                        </td>
+
+                        <td>
+                            {{ item.observacion|default:"—" }}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</section>
+
+{% endblock %}

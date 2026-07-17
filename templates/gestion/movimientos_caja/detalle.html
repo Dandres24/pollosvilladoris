@@ -1,0 +1,161 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">Detalle del movimiento</p>
+
+        <h2>{{ movimiento.concepto }}</h2>
+
+        <p class="subtitle">
+            Registrado el {{ movimiento.fecha|date:"d/m/Y" }}
+        </p>
+    </div>
+
+    <div class="module-actions">
+
+        {% if movimiento.origen == "MANUAL" %}
+            <a
+                href="{% url 'gestion:movimiento_caja_editar' movimiento.id %}"
+                class="btn-secondary-app"
+            >
+                Editar
+            </a>
+        {% endif %}
+
+        <a
+            href="{% url 'gestion:movimientos_caja_lista' %}"
+            class="btn-primary-app"
+        >
+            Volver
+        </a>
+
+    </div>
+</header>
+
+<section class="detail-grid cash-detail-grid">
+
+    <article class="detail-card">
+        <span>Tipo</span>
+
+        <strong>
+            {{ movimiento.get_tipo_display }}
+        </strong>
+    </article>
+
+    <article class="detail-card">
+        <span>Origen</span>
+
+        <strong>
+            {{ movimiento.get_origen_display }}
+        </strong>
+    </article>
+
+    <article class="detail-card">
+        <span>Valor</span>
+
+        <strong
+            class="{% if movimiento.tipo == 'INGRESO' %}cash-income-value{% else %}cash-expense-value{% endif %}"
+        >
+            $ {{ movimiento.valor|floatformat:0 }}
+        </strong>
+    </article>
+
+    <article class="detail-card">
+        <span>Estado</span>
+
+        <strong>
+            {% if movimiento.activo %}
+                Activo
+            {% else %}
+                Inactivo
+            {% endif %}
+        </strong>
+    </article>
+
+    <article class="detail-card">
+        <span>Flujo de pago</span>
+
+        <strong>
+            {{ movimiento.flujo_pago.nombre }}
+        </strong>
+    </article>
+
+    <article class="detail-card">
+        <span>Cuenta</span>
+
+        <strong>
+            {% if movimiento.cuenta_pago %}
+                {{ movimiento.cuenta_pago }}
+            {% else %}
+                Sin cuenta
+            {% endif %}
+        </strong>
+    </article>
+
+</section>
+
+<section class="form-card">
+
+    <div class="form-section-heading">
+        <h3>Información adicional</h3>
+    </div>
+
+    <div class="movement-detail-list">
+
+        <div>
+            <span>Referencia</span>
+
+            <strong>
+                {{ movimiento.referencia|default:"Sin referencia" }}
+            </strong>
+        </div>
+
+        <div>
+            <span>Observación</span>
+
+            <strong>
+                {{ movimiento.observacion|default:"Sin observación" }}
+            </strong>
+        </div>
+
+        <div>
+            <span>Documento relacionado</span>
+
+            <strong>
+                {% if movimiento.venta %}
+                    Venta {{ movimiento.venta.numero_venta }}
+
+                {% elif movimiento.abono %}
+                    Abono de
+                    {{ movimiento.abono.venta.numero_venta }}
+
+                {% elif movimiento.compra %}
+                    Compra {{ movimiento.compra.numero_compra }}
+
+                {% else %}
+                    Movimiento manual
+                {% endif %}
+            </strong>
+        </div>
+
+    </div>
+
+</section>
+{% if movimiento.origen != "MANUAL" %}
+    <div class="automatic-movement-notice">
+        <strong>Movimiento automático</strong>
+
+        <p>
+            Este registro se actualiza desde la venta,
+            compra o abono que lo originó.
+        </p>
+    </div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_scripts %}
+    <script src="{% static 'gestion/js/movimientos_caja/detalle.js' %}"></script>
+{% endblock %}

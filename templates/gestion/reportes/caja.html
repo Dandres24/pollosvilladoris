@@ -1,0 +1,613 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">Reportes</p>
+
+        <h2>Reporte general de caja</h2>
+
+        <p class="subtitle">
+            Consulta ingresos, egresos, saldos,
+            flujos y cuentas de pago.
+        </p>
+    </div>
+
+    <div class="module-actions">
+
+        <a
+            href="{% url 'gestion:reportes_inicio' %}"
+            class="btn-secondary-app"
+        >
+            ← Centro de reportes
+        </a>
+
+        <a
+            href="{% url 'gestion:reporte_caja_excel' %}?{{ request.GET.urlencode }}"
+            class="btn-primary-app"
+        >
+            📥 Exportar a Excel
+        </a>
+
+    </div>
+</header>
+
+<section class="cash-report-summary">
+
+    <article class="report-summary-card">
+        <span>Total ingresos</span>
+
+        <strong class="report-positive">
+            $ {{ total_ingresos|floatformat:0 }}
+        </strong>
+
+        <small>
+            Según los filtros seleccionados
+        </small>
+    </article>
+
+    <article class="report-summary-card">
+        <span>Total egresos</span>
+
+        <strong class="report-negative">
+            $ {{ total_egresos|floatformat:0 }}
+        </strong>
+    </article>
+
+    <article class="report-summary-card">
+        <span>Saldo</span>
+
+        <strong
+            class="{% if saldo >= 0 %}report-positive{% else %}report-negative{% endif %}"
+        >
+            $ {{ saldo|floatformat:0 }}
+        </strong>
+    </article>
+
+    <article class="report-summary-card">
+        <span>Movimientos</span>
+
+        <strong>
+            {{ cantidad_movimientos }}
+        </strong>
+
+        <small>
+            {{ movimientos_automaticos }} automáticos ·
+            {{ movimientos_manuales }} manuales
+        </small>
+    </article>
+
+</section>
+
+<section class="filter-card">
+
+    <form method="get" class="cash-report-filter-grid">
+
+        <div class="filter-field">
+            <label for="q">Buscar</label>
+
+            <input
+                type="search"
+                id="q"
+                name="q"
+                class="form-control"
+                value="{{ consulta }}"
+                placeholder="Concepto, documento o tercero"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="tipo">Tipo</label>
+
+            <select
+                id="tipo"
+                name="tipo"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for valor, etiqueta in tipos_movimiento %}
+                    <option
+                        value="{{ valor }}"
+                        {% if tipo == valor %}selected{% endif %}
+                    >
+                        {{ etiqueta }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="origen">Origen</label>
+
+            <select
+                id="origen"
+                name="origen"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for valor, etiqueta in origenes_movimiento %}
+                    <option
+                        value="{{ valor }}"
+                        {% if origen == valor %}selected{% endif %}
+                    >
+                        {{ etiqueta }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="flujo">Flujo de pago</label>
+
+            <select
+                id="flujo"
+                name="flujo"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for flujo in flujos %}
+                    <option
+                        value="{{ flujo.id }}"
+                        {% if flujo_id == flujo.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ flujo.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="cuenta">Cuenta</label>
+
+            <select
+                id="cuenta"
+                name="cuenta"
+                class="form-select"
+            >
+                <option value="">Todas</option>
+
+                {% for cuenta in cuentas %}
+                    <option
+                        value="{{ cuenta.id }}"
+                        {% if cuenta_id == cuenta.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ cuenta }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="fecha_inicio">Desde</label>
+
+            <input
+                type="date"
+                id="fecha_inicio"
+                name="fecha_inicio"
+                class="form-control"
+                value="{{ fecha_inicio }}"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="fecha_fin">Hasta</label>
+
+            <input
+                type="date"
+                id="fecha_fin"
+                name="fecha_fin"
+                class="form-control"
+                value="{{ fecha_fin }}"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="estado">Estado</label>
+
+            <select
+                id="estado"
+                name="estado"
+                class="form-select"
+            >
+                <option
+                    value="todos"
+                    {% if estado == "todos" %}selected{% endif %}
+                >
+                    Todos
+                </option>
+
+                <option
+                    value="activos"
+                    {% if estado == "activos" %}selected{% endif %}
+                >
+                    Activos
+                </option>
+
+                <option
+                    value="inactivos"
+                    {% if estado == "inactivos" %}selected{% endif %}
+                >
+                    Inactivos
+                </option>
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button
+                type="submit"
+                class="btn-secondary-app"
+            >
+                Consultar
+            </button>
+
+            <a
+                href="{% url 'gestion:reporte_caja' %}"
+                class="btn-link-app"
+            >
+                Limpiar
+            </a>
+        </div>
+
+    </form>
+
+</section>
+
+<section class="table-card">
+
+    <div class="table-card-header">
+        <div>
+            <h3>Movimientos encontrados</h3>
+
+            <p>
+                {{ cantidad_movimientos }}
+                registro{{ cantidad_movimientos|pluralize }}
+            </p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="app-table cash-report-table">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Tipo</th>
+                    <th>Concepto</th>
+                    <th>Origen</th>
+                    <th>Flujo</th>
+                    <th>Cuenta</th>
+                    <th>Documento</th>
+                    <th>Tercero</th>
+                    <th>Valor</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for movimiento in pagina %}
+                    <tr>
+                        <td>
+                            {{ movimiento.fecha|date:"d/m/Y" }}
+                        </td>
+
+                        <td>
+                            {% if movimiento.tipo == "INGRESO" %}
+                                <span class="movement-type movement-income">
+                                    ↑ Ingreso
+                                </span>
+                            {% else %}
+                                <span class="movement-type movement-expense">
+                                    ↓ Egreso
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <a
+                                href="{% url 'gestion:movimiento_caja_detalle' movimiento.id %}"
+                                class="dashboard-record-link"
+                            >
+                                {{ movimiento.concepto }}
+                            </a>
+
+                            <div class="table-secondary-text">
+                                {{ movimiento.referencia|default:"Sin referencia" }}
+                            </div>
+                        </td>
+
+                        <td>
+                            <span class="simple-badge">
+                                {{ movimiento.get_origen_display }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {{ movimiento.flujo_pago.nombre }}
+                        </td>
+
+                        <td>
+                            {% if movimiento.cuenta_pago %}
+                                {{ movimiento.cuenta_pago }}
+                            {% else %}
+                                <span class="empty-value">
+                                    Sin cuenta
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if movimiento.venta %}
+                                {{ movimiento.venta.numero_venta }}
+
+                            {% elif movimiento.abono %}
+                                {{ movimiento.abono.venta.numero_venta }}
+
+                            {% elif movimiento.compra %}
+                                {{ movimiento.compra.numero_compra }}
+
+                            {% else %}
+                                <span class="empty-value">
+                                    Manual
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if movimiento.venta %}
+                                {{ movimiento.venta.cliente.nombre }}
+
+                            {% elif movimiento.abono %}
+                                {{ movimiento.abono.venta.cliente.nombre }}
+
+                            {% elif movimiento.compra %}
+                                {{ movimiento.compra.proveedor.nombre }}
+
+                            {% else %}
+                                <span class="empty-value">
+                                    Sin tercero
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if movimiento.tipo == "INGRESO" %}
+                                <strong class="report-positive">
+                                    + $ {{ movimiento.valor|floatformat:0 }}
+                                </strong>
+                            {% else %}
+                                <strong class="report-negative">
+                                    - $ {{ movimiento.valor|floatformat:0 }}
+                                </strong>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if movimiento.activo %}
+                                <span class="status-badge status-active">
+                                    Activo
+                                </span>
+                            {% else %}
+                                <span class="status-badge status-inactive">
+                                    Inactivo
+                                </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                {% empty %}
+                    <tr>
+                        <td colspan="10">
+                            <div class="table-empty-state">
+                                <div class="empty-icon">
+                                    💵
+                                </div>
+
+                                <h4>
+                                    No se encontraron movimientos
+                                </h4>
+
+                                <p>
+                                    Cambia los filtros para consultar
+                                    otro período.
+                                </p>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+
+            </tbody>
+        </table>
+
+    </div>
+
+    {% if pagina.paginator.num_pages > 1 %}
+        <div class="pagination-container">
+
+            <div class="pagination-summary">
+                Página {{ pagina.number }}
+                de {{ pagina.paginator.num_pages }}
+            </div>
+
+            <div class="pagination-actions">
+
+                {% if pagina.has_previous %}
+                    <a
+                        href="?q={{ consulta|urlencode }}&tipo={{ tipo }}&origen={{ origen }}&flujo={{ flujo_id }}&cuenta={{ cuenta_id }}&fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}&estado={{ estado }}&page={{ pagina.previous_page_number }}"
+                        class="pagination-button"
+                    >
+                        Anterior
+                    </a>
+                {% else %}
+                    <span class="pagination-button disabled">
+                        Anterior
+                    </span>
+                {% endif %}
+
+                {% if pagina.has_next %}
+                    <a
+                        href="?q={{ consulta|urlencode }}&tipo={{ tipo }}&origen={{ origen }}&flujo={{ flujo_id }}&cuenta={{ cuenta_id }}&fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}&estado={{ estado }}&page={{ pagina.next_page_number }}"
+                        class="pagination-button"
+                    >
+                        Siguiente
+                    </a>
+                {% else %}
+                    <span class="pagination-button disabled">
+                        Siguiente
+                    </span>
+                {% endif %}
+
+            </div>
+
+        </div>
+    {% endif %}
+
+</section>
+
+<section class="cash-report-breakdown">
+
+    <article class="dashboard-panel">
+
+        <div class="dashboard-panel-header">
+            <div>
+                <h3>Resumen por flujo de pago</h3>
+
+                <p>
+                    Ingresos, egresos y saldo por modalidad.
+                </p>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="app-table">
+                <thead>
+                    <tr>
+                        <th>Flujo</th>
+                        <th>Movimientos</th>
+                        <th>Ingresos</th>
+                        <th>Egresos</th>
+                        <th>Saldo</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for registro in resumen_flujos %}
+                        <tr>
+                            <td>
+                                {{ registro.flujo_pago__nombre }}
+                            </td>
+
+                            <td>
+                                {{ registro.cantidad }}
+                            </td>
+
+                            <td class="report-positive">
+                                $ {{ registro.ingresos|floatformat:0 }}
+                            </td>
+
+                            <td class="report-negative">
+                                $ {{ registro.egresos|floatformat:0 }}
+                            </td>
+
+                            <td>
+                                <strong
+                                    class="{% if registro.saldo >= 0 %}report-positive{% else %}report-negative{% endif %}"
+                                >
+                                    $ {{ registro.saldo|floatformat:0 }}
+                                </strong>
+                            </td>
+                        </tr>
+
+                    {% empty %}
+                        <tr>
+                            <td colspan="5">
+                                Sin resultados
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        </div>
+
+    </article>
+
+    <article class="dashboard-panel">
+
+        <div class="dashboard-panel-header">
+            <div>
+                <h3>Resumen por cuenta</h3>
+
+                <p>
+                    Movimiento financiero por cuenta.
+                </p>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="app-table">
+                <thead>
+                    <tr>
+                        <th>Cuenta</th>
+                        <th>Movimientos</th>
+                        <th>Ingresos</th>
+                        <th>Egresos</th>
+                        <th>Saldo</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for registro in resumen_cuentas %}
+                        <tr>
+                            <td>
+                                {{ registro.nombre_cuenta }}
+                            </td>
+
+                            <td>
+                                {{ registro.cantidad }}
+                            </td>
+
+                            <td class="report-positive">
+                                $ {{ registro.ingresos|floatformat:0 }}
+                            </td>
+
+                            <td class="report-negative">
+                                $ {{ registro.egresos|floatformat:0 }}
+                            </td>
+
+                            <td>
+                                <strong
+                                    class="{% if registro.saldo >= 0 %}report-positive{% else %}report-negative{% endif %}"
+                                >
+                                    $ {{ registro.saldo|floatformat:0 }}
+                                </strong>
+                            </td>
+                        </tr>
+
+                    {% empty %}
+                        <tr>
+                            <td colspan="5">
+                                Sin resultados
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        </div>
+
+    </article>
+
+</section>
+
+{% endblock %}

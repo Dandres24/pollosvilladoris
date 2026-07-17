@@ -1,0 +1,333 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">
+            Catálogos
+        </p>
+
+        <h2>
+            Productos
+        </h2>
+
+        <p class="subtitle">
+            Administra los productos utilizados en las ventas
+            y asígnalos a sus respectivos centros de costo.
+        </p>
+    </div>
+
+    <div class="module-actions">
+        <a
+            href="{% url 'gestion:producto_crear' %}"
+            class="btn-primary-app"
+        >
+            <span>＋</span>
+            Nuevo producto
+        </a>
+    </div>
+</header>
+
+<section class="filter-card">
+
+    <form method="get" class="product-filter-grid">
+
+        <div class="filter-field">
+            <label for="q">
+                Buscar
+            </label>
+
+            <input
+                type="search"
+                id="q"
+                name="q"
+                class="form-control"
+                value="{{ consulta }}"
+                placeholder="Nombre, descripción o centro de costo"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="centro_costo">
+                Centro de costo
+            </label>
+
+            <select
+                id="centro_costo"
+                name="centro_costo"
+                class="form-select"
+            >
+                <option value="">
+                    Todos
+                </option>
+
+                {% for centro in centros_costo %}
+                    <option
+                        value="{{ centro.id }}"
+                        {% if centro_costo_id == centro.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ centro.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="estado">
+                Estado
+            </label>
+
+            <select
+                id="estado"
+                name="estado"
+                class="form-select"
+            >
+                <option
+                    value="todos"
+                    {% if estado == "todos" %}selected{% endif %}
+                >
+                    Todos
+                </option>
+
+                <option
+                    value="activos"
+                    {% if estado == "activos" %}selected{% endif %}
+                >
+                    Activos
+                </option>
+
+                <option
+                    value="inactivos"
+                    {% if estado == "inactivos" %}selected{% endif %}
+                >
+                    Inactivos
+                </option>
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button
+                type="submit"
+                class="btn-secondary-app"
+            >
+                Buscar
+            </button>
+
+            <a
+                href="{% url 'gestion:productos_lista' %}"
+                class="btn-link-app"
+            >
+                Limpiar
+            </a>
+        </div>
+
+    </form>
+
+</section>
+
+<section class="table-card">
+
+    <div class="table-card-header">
+        <div>
+            <h3>
+                Catálogo de productos
+            </h3>
+
+            <p>
+                {{ total_registros }}
+                registro{{ total_registros|pluralize }}
+                encontrado{{ total_registros|pluralize }}
+            </p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="app-table products-table">
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Centro de costo</th>
+                    <th>Código</th>
+                    <th>Estado</th>
+                    <th>Actualización</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for producto in pagina %}
+                    <tr>
+                        <td>
+                            <div class="table-primary-text">
+                                {{ producto.nombre }}
+                            </div>
+
+                            <div
+                                class="table-secondary-text"
+                                title="{{ producto.descripcion }}"
+                            >
+                                {% if producto.descripcion %}
+                                    {{ producto.descripcion|truncatechars:75 }}
+                                {% else %}
+                                    Sin descripción
+                                {% endif %}
+                            </div>
+                        </td>
+
+                        <td>
+                            <div class="cost-center-cell">
+                                <span
+                                    class="color-dot"
+                                    style="background-color: {{ producto.centro_costo.color }};"
+                                ></span>
+
+                                <span>
+                                    {{ producto.centro_costo.nombre }}
+                                </span>
+                            </div>
+                        </td>
+
+                        <td>
+                            <span class="code-badge">
+                                {{ producto.centro_costo.codigo }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {% if producto.activo %}
+                                <span class="status-badge status-active">
+                                    Activo
+                                </span>
+                            {% else %}
+                                <span class="status-badge status-inactive">
+                                    Inactivo
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <span class="table-date">
+                                {{ producto.actualizado_en|date:"d/m/Y" }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <div class="table-actions">
+
+                                <a
+                                    href="{% url 'gestion:producto_editar' producto.id %}"
+                                    class="btn-table"
+                                >
+                                    Editar
+                                </a>
+
+                                <form
+                                    method="post"
+                                    action="{% url 'gestion:producto_cambiar_estado' producto.id %}"
+                                    class="d-inline"
+                                    onsubmit="return confirm(
+                                        '¿Deseas {% if producto.activo %}inactivar{% else %}activar{% endif %} el producto {{ producto.nombre|escapejs }}?'
+                                    );"
+                                >
+                                    {% csrf_token %}
+
+                                    <input
+                                        type="hidden"
+                                        name="next"
+                                        value="{{ request.get_full_path }}"
+                                    >
+
+                                    <button
+                                        type="submit"
+                                        class="btn-table-link {% if producto.activo %}danger{% else %}success{% endif %}"
+                                    >
+                                        {% if producto.activo %}
+                                            Inactivar
+                                        {% else %}
+                                            Activar
+                                        {% endif %}
+                                    </button>
+                                </form>
+
+                            </div>
+                        </td>
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+                        <td colspan="6">
+                            <div class="table-empty-state">
+                                <div class="empty-icon">
+                                    📦
+                                </div>
+
+                                <h4>
+                                    No se encontraron productos
+                                </h4>
+
+                                <p>
+                                    Cambia los filtros o registra el primer producto.
+                                </p>
+
+                                <a
+                                    href="{% url 'gestion:producto_crear' %}"
+                                    class="btn-primary-app"
+                                >
+                                    Crear producto
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pagina.paginator.num_pages > 1 %}
+        <div class="pagination-container">
+
+            <div class="pagination-summary">
+                Página {{ pagina.number }}
+                de {{ pagina.paginator.num_pages }}
+            </div>
+
+            <div class="pagination-actions">
+
+                {% if pagina.has_previous %}
+                    <a
+                        href="?q={{ consulta|urlencode }}&centro_costo={{ centro_costo_id }}&estado={{ estado }}&page={{ pagina.previous_page_number }}"
+                        class="pagination-button"
+                    >
+                        Anterior
+                    </a>
+                {% else %}
+                    <span class="pagination-button disabled">
+                        Anterior
+                    </span>
+                {% endif %}
+
+                {% if pagina.has_next %}
+                    <a
+                        href="?q={{ consulta|urlencode }}&centro_costo={{ centro_costo_id }}&estado={{ estado }}&page={{ pagina.next_page_number }}"
+                        class="pagination-button"
+                    >
+                        Siguiente
+                    </a>
+                {% else %}
+                    <span class="pagination-button disabled">
+                        Siguiente
+                    </span>
+                {% endif %}
+
+            </div>
+        </div>
+    {% endif %}
+
+</section>
+
+{% endblock %}

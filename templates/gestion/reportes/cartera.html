@@ -1,0 +1,371 @@
+{% extends "gestion/base.html" %}
+{% load humanize %}
+
+{% block content %}
+
+<div class="report-page report-cartera">
+
+    <!-- HERO / CABECERA -->
+    <section class="report-hero">
+        <div class="report-hero__content">
+            <p class="report-hero__eyebrow">REPORTES</p>
+            <h1 class="report-hero__title">Reporte general de cartera</h1>
+            <p class="report-hero__subtitle">
+                Consulta las ventas a crédito, los abonos recibidos y los saldos pendientes.
+            </p>
+        </div>
+
+        <div class="report-hero__actions">
+            <a href="{% url 'gestion:reportes_inicio' %}" class="btn-secondary-app">
+                ← Centro de reportes
+            </a>
+
+            {% if perms.gestion.change_abono %}
+                <a href="{% url 'gestion:importar_correcciones_abonos' %}" class="btn-secondary-app">
+                    ↑ Importar correcciones
+                </a>
+            {% endif %}
+
+            <a href="{% url 'gestion:reporte_cartera_excel' %}?{{ request.GET.urlencode }}" class="btn-primary-app">
+                📥 Exportar a Excel
+            </a>
+        </div>
+    </section>
+
+    <!-- RESUMEN -->
+    <section class="report-section">
+        <div class="section-header">
+            <h2 class="section-title">Resumen de cartera</h2>
+            <p class="section-subtitle">Indicadores principales del estado de las ventas a crédito.</p>
+        </div>
+
+        <div class="kpi-grid kpi-grid--cartera">
+            <article class="kpi-card">
+                <span class="kpi-card__label">Valor financiado</span>
+                <strong class="kpi-card__value">
+                    $ {{ total_credito|default:0|intcomma }}
+                </strong>
+                <small class="kpi-card__meta">{{ cantidad_ventas|default:0 }} ventas</small>
+            </article>
+
+            <article class="kpi-card">
+                <span class="kpi-card__label">Total recaudado</span>
+                <strong class="kpi-card__value kpi-card__value--success">
+                    $ {{ total_abonado|default:0|intcomma }}
+                </strong>
+                <small class="kpi-card__meta">Abonos recibidos</small>
+            </article>
+
+            <article class="kpi-card">
+                <span class="kpi-card__label">Saldo pendiente</span>
+                <strong class="kpi-card__value kpi-card__value--danger">
+                    $ {{ saldo_pendiente|default:0|intcomma }}
+                </strong>
+                <small class="kpi-card__meta">Por cobrar</small>
+            </article>
+
+            <article class="kpi-card">
+                <span class="kpi-card__label">Sin abonos</span>
+                <strong class="kpi-card__value kpi-card__value--danger">
+                    {{ ventas_sin_abonos|default:0 }}
+                </strong>
+                <small class="kpi-card__meta">Ventas sin pagos</small>
+            </article>
+
+            <article class="kpi-card">
+                <span class="kpi-card__label">Pagos parciales</span>
+                <strong class="kpi-card__value">
+                    {{ ventas_parciales|default:0 }}
+                </strong>
+                <small class="kpi-card__meta">Con saldo pendiente</small>
+            </article>
+
+            <article class="kpi-card">
+                <span class="kpi-card__label">Ventas pagadas</span>
+                <strong class="kpi-card__value kpi-card__value--success">
+                    {{ ventas_pagadas|default:0 }}
+                </strong>
+                <small class="kpi-card__meta">Completamente canceladas</small>
+            </article>
+        </div>
+    </section>
+
+    <!-- FILTROS -->
+    <section class="report-section">
+        <div class="section-header">
+            <h2 class="section-title">Filtros</h2>
+            <p class="section-subtitle">Refina la consulta por cliente, vendedor, zona, fechas y estado.</p>
+        </div>
+
+        <form method="get" class="filter-card">
+            <div class="filter-grid filter-grid--cartera">
+
+                <div class="form-group form-group--span-2">
+                    <label for="q">Buscar</label>
+                    <input
+                        type="text"
+                        id="q"
+                        name="q"
+                        class="form-control-app"
+                        placeholder="Venta, cliente, documento o teléfono"
+                        value="{{ consulta|default:'' }}"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="cliente">Cliente</label>
+                    <select name="cliente" id="cliente" class="form-control-app">
+                        <option value="">Todos</option>
+                        {% for cliente in clientes %}
+                            <option value="{{ cliente.id }}" {% if cliente_id == cliente.id|stringformat:"s" %}selected{% endif %}>
+                                {{ cliente.nombre }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="vendedor">Vendedor</label>
+                    <select name="vendedor" id="vendedor" class="form-control-app">
+                        <option value="">Todos</option>
+                        {% for vendedor in vendedores %}
+                            <option value="{{ vendedor.id }}" {% if vendedor_id == vendedor.id|stringformat:"s" %}selected{% endif %}>
+                                {{ vendedor.nombre }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="zona">Zona</label>
+                    <select name="zona" id="zona" class="form-control-app">
+                        <option value="">Todas</option>
+                        {% for zona in zonas %}
+                            <option value="{{ zona.id }}" {% if zona_id == zona.id|stringformat:"s" %}selected{% endif %}>
+                                {{ zona.nombre }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="estado_cartera">Estado de cartera</label>
+                    <select name="estado_cartera" id="estado_cartera" class="form-control-app">
+                        <option value="">Todos</option>
+                        <option value="pendientes" {% if estado_cartera == "pendientes" %}selected{% endif %}>Con saldo pendiente</option>
+                        <option value="pagadas" {% if estado_cartera == "pagadas" %}selected{% endif %}>Pagadas</option>
+                        <option value="sin_abonos" {% if estado_cartera == "sin_abonos" %}selected{% endif %}>Sin abonos</option>
+                        <option value="parciales" {% if estado_cartera == "parciales" %}selected{% endif %}>Pagos parciales</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="fecha_inicio">Desde</label>
+                    <input
+                        type="date"
+                        id="fecha_inicio"
+                        name="fecha_inicio"
+                        class="form-control-app"
+                        value="{{ fecha_inicio|default:'' }}"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="fecha_fin">Hasta</label>
+                    <input
+                        type="date"
+                        id="fecha_fin"
+                        name="fecha_fin"
+                        class="form-control-app"
+                        value="{{ fecha_fin|default:'' }}"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="estado">Estado</label>
+                    <select name="estado" id="estado" class="form-control-app">
+                        <option value="">Todos</option>
+                        <option value="activos" {% if estado == "activos" %}selected{% endif %}>Activos</option>
+                        <option value="inactivos" {% if estado == "inactivos" %}selected{% endif %}>Inactivos</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="btn-primary-app">
+                    Consultar
+                </button>
+
+                <a href="{% url 'gestion:reporte_cartera' %}" class="btn-secondary-app">
+                    Limpiar
+                </a>
+            </div>
+        </form>
+    </section>
+
+    <!-- TABLA -->
+    <section class="report-section">
+        <div class="section-header">
+            <h2 class="section-title">Ventas a crédito</h2>
+            <p class="section-subtitle">{{ cantidad_ventas|default:0 }} registros encontrados</p>
+        </div>
+
+        <div class="table-card">
+            <div class="table-responsive-app">
+                <table class="table-app">
+                    <thead>
+                        <tr>
+                            <th>Venta</th>
+                            <th>Fecha</th>
+                            <th>Cliente</th>
+                            <th>Vendedor</th>
+                            <th>Zona</th>
+                            <th>Financiado</th>
+                            <th>Abonado</th>
+                            <th>Saldo</th>
+                            <th>Cartera</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for venta in pagina %}
+                            <tr>
+                                <td>{{ venta.numero_venta }}</td>
+                                <td>{{ venta.fecha|date:"d/m/Y" }}</td>
+                                <td>
+                                    <div class="table-primary-text">{{ venta.cliente.nombre }}</div>
+                                    <div class="table-secondary-text">{{ venta.cliente.telefono|default:"Sin teléfono" }}</div>
+                                </td>
+                                <td>{{ venta.vendedor.nombre }}</td>
+                                <td>{{ venta.zona.nombre }}</td>
+                                <td>$ {{ venta.valor_total|intcomma }}</td>
+                                <td>$ {{ venta.abonado_reporte|intcomma }}</td>
+                                <td>$ {{ venta.saldo_reporte|intcomma }}</td>
+                                <td>
+                                    {% if venta.saldo_reporte <= 0 %}
+                                        <span class="status-badge status-badge--success">Pagada</span>
+                                    {% elif venta.abonado_reporte > 0 %}
+                                        <span class="status-badge status-badge--warning">Parcial</span>
+                                    {% else %}
+                                        <span class="status-badge status-badge--danger">Sin abonos</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if venta.activo %}
+                                        <span class="status-badge status-active">Activa</span>
+                                    {% else %}
+                                        <span class="status-badge status-inactive">Inactiva</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{% url 'gestion:cuenta_cobrar_detalle' venta.id %}" class="table-action-link">Ver detalle</a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="11">
+                                    <div class="empty-state-app">
+                                        <div class="empty-state-app__icon">💳</div>
+                                        <h3>No hay registros de cartera</h3>
+                                        <p>No se encontraron ventas a crédito con los filtros aplicados.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {% if pagina.paginator.num_pages > 1 %}
+            <div class="pagination-app">
+                {% if pagina.has_previous %}
+                    <a href="?q={{ consulta|urlencode }}&cliente={{ cliente_id }}&vendedor={{ vendedor_id }}&zona={{ zona_id }}&estado_cartera={{ estado_cartera }}&fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}&estado={{ estado }}&page={{ pagina.previous_page_number }}" class="btn-secondary-app">Anterior</a>
+                {% endif %}
+
+                <span class="pagination-app__info">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+
+                {% if pagina.has_next %}
+                    <a href="?q={{ consulta|urlencode }}&cliente={{ cliente_id }}&vendedor={{ vendedor_id }}&zona={{ zona_id }}&estado_cartera={{ estado_cartera }}&fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}&estado={{ estado }}&page={{ pagina.next_page_number }}" class="btn-secondary-app">Siguiente</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </section>
+
+</div>
+
+<section class="dashboard-panel portfolio-clients-panel">
+
+    <div class="dashboard-panel-header">
+        <div>
+            <h3>Clientes con mayor saldo</h3>
+
+            <p>
+                Resumen de deuda según los filtros aplicados.
+            </p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="app-table portfolio-clients-table">
+            <thead>
+                <tr>
+                    <th>Cliente</th>
+                    <th>Teléfono</th>
+                    <th>Ventas</th>
+                    <th>Financiado</th>
+                    <th>Abonado</th>
+                    <th>Saldo</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for registro in resumen_clientes %}
+                    <tr>
+                        <td>
+                            <strong>
+                                {{ registro.nombre }}
+                            </strong>
+                        </td>
+
+                        <td>
+                            {{ registro.telefono|default:"Sin teléfono" }}
+                        </td>
+
+                        <td>
+                            {{ registro.cantidad }}
+                        </td>
+
+                        <td>
+                            $ {{ registro.credito|floatformat:0 }}
+                        </td>
+
+                        <td class="report-positive">
+                            $ {{ registro.abonado|floatformat:0 }}
+                        </td>
+
+                        <td>
+                            <strong class="report-negative">
+                                $ {{ registro.saldo|floatformat:0 }}
+                            </strong>
+                        </td>
+                    </tr>
+
+                {% empty %}
+                    <tr>
+                        <td colspan="6">
+                            Sin información de cartera.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+
+</section>
+
+{% endblock %}

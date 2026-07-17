@@ -1,0 +1,477 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">Finanzas</p>
+
+        <h2>Movimientos de caja</h2>
+
+        <p class="subtitle">
+            Consulta los ingresos, egresos y movimientos
+            financieros registrados en el sistema.
+        </p>
+    </div>
+
+    <div class="module-actions">
+        {% if perms.gestion.add_movimientocaja %}
+        <a
+            href="{% url 'gestion:movimiento_caja_crear' %}"
+            class="btn-primary-app"
+        >
+            <span>＋</span>
+            Nuevo movimiento
+        </a>
+        {% endif %}
+    </div>
+</header>
+
+<section class="cash-summary">
+
+    <article class="cash-summary-card">
+        <span>Ingresos</span>
+
+        <strong class="cash-income">
+            $ {{ total_ingresos|floatformat:0 }}
+        </strong>
+    </article>
+
+    <article class="cash-summary-card">
+        <span>Egresos</span>
+
+        <strong class="cash-expense">
+            $ {{ total_egresos|floatformat:0 }}
+        </strong>
+    </article>
+
+    <article class="cash-summary-card">
+        <span>Saldo</span>
+
+        <strong
+            class="{% if saldo >= 0 %}cash-balance-positive{% else %}cash-balance-negative{% endif %}"
+        >
+            $ {{ saldo|floatformat:0 }}
+        </strong>
+    </article>
+
+</section>
+
+<section class="filter-card">
+
+    <form method="get" class="cash-filter-grid">
+
+        <div class="filter-field">
+            <label for="q">Buscar</label>
+
+            <input
+                type="search"
+                id="q"
+                name="q"
+                class="form-control"
+                value="{{ consulta }}"
+                placeholder="Concepto, referencia o documento"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="tipo">Tipo</label>
+
+            <select
+                id="tipo"
+                name="tipo"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for valor, etiqueta in tipos_movimiento %}
+                    <option
+                        value="{{ valor }}"
+                        {% if tipo == valor %}selected{% endif %}
+                    >
+                        {{ etiqueta }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="origen">Origen</label>
+
+            <select
+                id="origen"
+                name="origen"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for valor, etiqueta in origenes_movimiento %}
+                    <option
+                        value="{{ valor }}"
+                        {% if origen == valor %}selected{% endif %}
+                    >
+                        {{ etiqueta }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="flujo">Flujo</label>
+
+            <select
+                id="flujo"
+                name="flujo"
+                class="form-select"
+            >
+                <option value="">Todos</option>
+
+                {% for flujo in flujos %}
+                    <option
+                        value="{{ flujo.id }}"
+                        {% if flujo_id == flujo.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ flujo.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="cuenta">Cuenta</label>
+
+            <select
+                id="cuenta"
+                name="cuenta"
+                class="form-select"
+            >
+                <option value="">Todas</option>
+
+                {% for cuenta in cuentas %}
+                    <option
+                        value="{{ cuenta.id }}"
+                        {% if cuenta_id == cuenta.id|stringformat:"s" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ cuenta }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="fecha_inicio">Desde</label>
+
+            <input
+                type="date"
+                id="fecha_inicio"
+                name="fecha_inicio"
+                class="form-control"
+                value="{{ fecha_inicio }}"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="fecha_fin">Hasta</label>
+
+            <input
+                type="date"
+                id="fecha_fin"
+                name="fecha_fin"
+                class="form-control"
+                value="{{ fecha_fin }}"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="estado">Estado</label>
+
+            <select
+                id="estado"
+                name="estado"
+                class="form-select"
+            >
+                <option
+                    value="todos"
+                    {% if estado == "todos" %}selected{% endif %}
+                >
+                    Todos
+                </option>
+
+                <option
+                    value="activos"
+                    {% if estado == "activos" %}selected{% endif %}
+                >
+                    Activos
+                </option>
+
+                <option
+                    value="inactivos"
+                    {% if estado == "inactivos" %}selected{% endif %}
+                >
+                    Inactivos
+                </option>
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button
+                type="submit"
+                class="btn-secondary-app"
+            >
+                Buscar
+            </button>
+
+            <a
+                href="{% url 'gestion:movimientos_caja_lista' %}"
+                class="btn-link-app"
+            >
+                Limpiar
+            </a>
+        </div>
+
+    </form>
+
+</section>
+
+<section class="table-card">
+
+    <div class="table-card-header">
+        <div>
+            <h3>Movimientos registrados</h3>
+
+            <p>
+                {{ total_registros }}
+                registro{{ total_registros|pluralize }}
+            </p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="app-table cash-movements-table">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Tipo</th>
+                    <th>Concepto</th>
+                    <th>Origen</th>
+                    <th>Flujo</th>
+                    <th>Cuenta</th>
+                    <th>Valor</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for movimiento in pagina %}
+                    <tr>
+                        <td>
+                            {{ movimiento.fecha|date:"d/m/Y" }}
+                        </td>
+
+                        <td>
+                            {% if movimiento.tipo == "INGRESO" %}
+                                <span class="movement-type movement-income">
+                                    ↑ Ingreso
+                                </span>
+                            {% else %}
+                                <span class="movement-type movement-expense">
+                                    ↓ Egreso
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <div class="table-primary-text">
+                                {{ movimiento.concepto }}
+                            </div>
+
+                            <div class="table-secondary-text">
+                                {{ movimiento.referencia|default:"Sin referencia" }}
+                            </div>
+                        </td>
+
+                        <td>
+                            <span class="simple-badge">
+                                {{ movimiento.get_origen_display }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {{ movimiento.flujo_pago.nombre }}
+                        </td>
+
+                        <td>
+                            {% if movimiento.cuenta_pago %}
+                                {{ movimiento.cuenta_pago }}
+                            {% else %}
+                                <span class="empty-value">
+                                    Sin cuenta
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if movimiento.tipo == "INGRESO" %}
+                                <strong class="cash-income-value">
+                                    + $ {{ movimiento.valor|floatformat:0 }}
+                                </strong>
+                            {% else %}
+                                <strong class="cash-expense-value">
+                                    - $ {{ movimiento.valor|floatformat:0 }}
+                                </strong>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if movimiento.activo %}
+                                <span class="status-badge status-active">
+                                    Activo
+                                </span>
+                            {% else %}
+                                <span class="status-badge status-inactive">
+                                    Inactivo
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+    <div class="table-actions">
+
+        <a
+            href="{% url 'gestion:movimiento_caja_detalle' movimiento.id %}"
+            class="btn-table"
+        >
+            Ver
+        </a>
+
+        {% if movimiento.origen == "MANUAL" %}
+
+            <a
+                href="{% url 'gestion:movimiento_caja_editar' movimiento.id %}"
+                class="btn-table"
+            >
+                Editar
+            </a>
+
+            <form
+                method="post"
+                action="{% url 'gestion:movimiento_caja_cambiar_estado' movimiento.id %}"
+                class="d-inline"
+                onsubmit="return confirm(
+                    '¿Deseas cambiar el estado de este movimiento?'
+                );"
+            >
+                {% csrf_token %}
+
+                <input
+                    type="hidden"
+                    name="next"
+                    value="{{ request.get_full_path }}"
+                >
+
+                <button
+                    type="submit"
+                    class="btn-table-link {% if movimiento.activo %}danger{% else %}success{% endif %}"
+                >
+                    {% if movimiento.activo %}
+                        Inactivar
+                    {% else %}
+                        Reactivar
+                    {% endif %}
+                </button>
+            </form>
+
+        {% else %}
+
+            <span
+                class="automatic-movement-label"
+                title="Se administra desde el documento original"
+            >
+                Automático
+            </span>
+
+        {% endif %}
+
+    </div>
+</td>
+                    </tr>
+
+                {% empty %}
+                    <tr>
+                        <td colspan="9">
+                            <div class="table-empty-state">
+                                <div class="empty-icon">💵</div>
+
+                                <h4>
+                                    No hay movimientos registrados
+                                </h4>
+
+                                <p>
+                                    Registra un ingreso o egreso manual
+                                    para comenzar.
+                                </p>
+
+                                <a
+                                    href="{% url 'gestion:movimiento_caja_crear' %}"
+                                    class="btn-primary-app"
+                                >
+                                    Crear movimiento
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+
+    {% if pagina.paginator.num_pages > 1 %}
+        <div class="pagination-container">
+
+            <div class="pagination-summary">
+                Página {{ pagina.number }}
+                de {{ pagina.paginator.num_pages }}
+            </div>
+
+            <div class="pagination-actions">
+
+                {% if pagina.has_previous %}
+                    <a
+                        href="?q={{ consulta|urlencode }}&tipo={{ tipo }}&origen={{ origen }}&flujo={{ flujo_id }}&cuenta={{ cuenta_id }}&fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}&estado={{ estado }}&page={{ pagina.previous_page_number }}"
+                        class="pagination-button"
+                    >
+                        Anterior
+                    </a>
+                {% else %}
+                    <span class="pagination-button disabled">
+                        Anterior
+                    </span>
+                {% endif %}
+
+                {% if pagina.has_next %}
+                    <a
+                        href="?q={{ consulta|urlencode }}&tipo={{ tipo }}&origen={{ origen }}&flujo={{ flujo_id }}&cuenta={{ cuenta_id }}&fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}&estado={{ estado }}&page={{ pagina.next_page_number }}"
+                        class="pagination-button"
+                    >
+                        Siguiente
+                    </a>
+                {% else %}
+                    <span class="pagination-button disabled">
+                        Siguiente
+                    </span>
+                {% endif %}
+
+            </div>
+        </div>
+    {% endif %}
+
+</section>
+
+{% endblock %}

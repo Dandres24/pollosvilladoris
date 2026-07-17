@@ -1,0 +1,212 @@
+{% extends "gestion/base.html" %}
+
+{% block content %}
+
+<header class="module-header">
+    <div>
+        <p class="eyebrow">
+            Centros de costo
+        </p>
+
+        <h2>
+            {% if es_edicion %}
+                Editar centro de costo
+            {% else %}
+                Nuevo centro de costo
+            {% endif %}
+        </h2>
+
+        <p class="subtitle">
+            Configura el nombre, código, prioridad
+            y comportamiento del centro.
+        </p>
+    </div>
+
+    <div class="module-actions">
+        <a
+            href="{% url 'gestion:centros_costo_lista' %}"
+            class="btn-secondary-app"
+        >
+            Volver al listado
+        </a>
+    </div>
+</header>
+
+<section class="form-card">
+
+    <form method="post">
+        {% csrf_token %}
+
+        {% if formulario.non_field_errors %}
+            <div class="alert alert-danger">
+                {% for error in formulario.non_field_errors %}
+                    <div>
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="form-section-heading">
+            <h3>
+                Información principal
+            </h3>
+
+            <p>
+                Los campos marcados son necesarios para identificar el registro.
+            </p>
+        </div>
+
+        <div class="form-grid">
+
+            <div class="form-field">
+                <label for="{{ formulario.nombre.id_for_label }}">
+                    Nombre
+                </label>
+
+                {{ formulario.nombre }}
+
+                {% for error in formulario.nombre.errors %}
+                    <div class="field-error">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="form-field">
+                <label for="{{ formulario.codigo.id_for_label }}">
+                    Código
+                </label>
+
+                {{ formulario.codigo }}
+
+                <div class="field-help">
+                    Se guardará automáticamente en mayúsculas.
+                </div>
+
+                {% for error in formulario.codigo.errors %}
+                    <div class="field-error">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="form-field">
+                <label for="{{ formulario.prioridad.id_for_label }}">
+                    Prioridad
+                </label>
+
+                {{ formulario.prioridad }}
+
+                <div class="field-help">
+                    Los valores menores se muestran primero.
+                </div>
+
+                {% for error in formulario.prioridad.errors %}
+                    <div class="field-error">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="form-field">
+                <label for="{{ formulario.color.id_for_label }}">
+                    Color
+                </label>
+
+                <div class="color-input-wrapper">
+                    {{ formulario.color }}
+                </div>
+
+                {% for error in formulario.color.errors %}
+                    <div class="field-error">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="form-field form-field-full">
+                <label for="{{ formulario.descripcion.id_for_label }}">
+                    Descripción
+                </label>
+
+                {{ formulario.descripcion }}
+
+                {% for error in formulario.descripcion.errors %}
+                    <div class="field-error">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+        </div>
+
+        <div class="form-section-heading form-section-divider">
+            <h3>
+                Configuración
+            </h3>
+
+            <p>
+                Define cómo se utilizará el centro de costo dentro del sistema.
+            </p>
+        </div>
+
+        <div class="settings-grid">
+
+            <label class="setting-card">
+                <div>
+                    <strong>
+                        Aplicación automática
+                    </strong>
+
+                    <p>
+                        Permite usar este centro automáticamente
+                        durante la distribución de abonos.
+                    </p>
+                </div>
+
+                {{ formulario.aplicar_auto_en_pagos }}
+            </label>
+
+            <label class="setting-card">
+                <div>
+                    <strong>
+                        Registro activo
+                    </strong>
+
+                    <p>
+                        Los registros inactivos no aparecerán
+                        en los formularios operativos.
+                    </p>
+                </div>
+
+                {{ formulario.activo }}
+            </label>
+
+        </div>
+
+        <div class="form-footer">
+            <a
+                href="{% url 'gestion:centros_costo_lista' %}"
+                class="btn-link-app"
+            >
+                Cancelar
+            </a>
+
+            <button
+                type="submit"
+                class="btn-primary-app"
+            >
+                {% if es_edicion %}
+                    Guardar cambios
+                {% else %}
+                    Crear centro de costo
+                {% endif %}
+            </button>
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}
